@@ -6,7 +6,7 @@ import { users } from "@/db/schema";
 import { hasActiveSubscription } from "@/lib/subscription";
 import { isApprovedMember } from "@/lib/member-status";
 import { isTrialEligible, TRIAL_DAYS } from "@/lib/billing";
-import { isFreeAccessMode, paidStartLabel } from "@/lib/access";
+import { isCheckoutTester, isFreeAccessMode, paidStartLabel } from "@/lib/access";
 import { type PlanKey } from "@/lib/plans";
 import { basePlanFor, getPricing } from "@/lib/pricing";
 import { redirect } from "next/navigation";
@@ -22,6 +22,7 @@ export default async function PricingPage() {
   const session = await auth();
   const user = session?.user?.id ? session.user : null;
   const freeAccess = isFreeAccessMode();
+  const tester = isCheckoutTester(user?.email); // テスト決済用の会員
 
   let approved = false;
   let trial = TRIAL_DAYS > 0;
@@ -43,7 +44,7 @@ export default async function PricingPage() {
 
   // ログイン中の人のボタン（申し込めない理由があれば案内文）
   const memberAction = (key: PlanKey) => {
-    if (freeAccess) return <Notice>{`有料プランは${paidStartLabel()}から開始します。それまでは無料でご利用いただけます。`}</Notice>;
+    if (freeAccess && !tester) return <Notice>{`有料プランは${paidStartLabel()}から開始します。それまでは無料でご利用いただけます。`}</Notice>;
     if (!approved) return <Notice>運営による会員登録の承認後にお申し込みいただけます。</Notice>;
     if (key !== "premium" && key !== "founder" && student === "requested")
       return <Notice>学割の確認中です。運営の確認が終わると、学割価格でお申し込みいただけます。</Notice>;
@@ -62,6 +63,11 @@ export default async function PricingPage() {
         <p className="mx-auto mt-4 max-w-xl text-sm leading-loose text-muted">
           <Jp>FMCは、福岡の医療者が学び続けるための会員制サイトです。すべての動画講義と資料PDFをご覧いただけます。</Jp>
         </p>
+        {freeAccess && tester && (
+          <p className="mx-auto mt-4 max-w-xl rounded-[4px] border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-700">
+            テスト決済用の会員です。無料期間中ですが、実際に申し込みができます（本当に請求されます）。
+          </p>
+        )}
         {freeAccess && (
           <p className="mx-auto mt-4 max-w-xl rounded-[4px] border border-accent/40 bg-accent/5 px-4 py-3 text-sm">
             <Jp>{`現在は会員登録（運営の承認）だけで無料でご利用いただけます。${paidStartLabel()}から、下記の料金プランに切り替わります。`}</Jp>

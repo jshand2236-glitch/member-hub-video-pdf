@@ -8,7 +8,7 @@ import { getAppUrl } from "@/lib/url";
 import { isTrialEligible, TRIAL_DAYS } from "@/lib/billing";
 import { hasActiveSubscription } from "@/lib/subscription";
 import { isApprovedMember } from "@/lib/member-status";
-import { isFreeAccessMode } from "@/lib/access";
+import { isCheckoutTester, isFreeAccessMode } from "@/lib/access";
 import { PREMIUM_ENABLED, type PlanKey } from "@/lib/plans";
 import { basePlanFor, getPricing, priceIdOf } from "@/lib/pricing";
 
@@ -22,10 +22,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "ログインが必要です" }, { status: 401 });
   }
 
-  if (isFreeAccessMode()) {
-    return NextResponse.json({ error: "現在は無料公開中のため、お申し込みは不要です" }, { status: 400 });
-  }
-
   const [dbUser] = await db
     .select()
     .from(users)
@@ -33,6 +29,11 @@ export async function POST(req: Request) {
     .limit(1);
   if (!dbUser) {
     return NextResponse.json({ error: "ユーザーが見つかりません" }, { status: 404 });
+  }
+
+  // 無料期間中は申し込み不要（テスト決済用の会員だけは申し込める）
+  if (isFreeAccessMode() && !isCheckoutTester(dbUser.email)) {
+    return NextResponse.json({ error: "現在は無料公開中のため、お申し込みは不要です" }, { status: 400 });
   }
 
   if (!(await isApprovedMember({ id: dbUser.id, email: dbUser.email }))) {

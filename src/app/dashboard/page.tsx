@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { getLatestSubscription, hasActiveSubscription, isStaffOrAdmin } from "@/lib/subscription";
-import { isFreeAccessMode, paidStartLabel } from "@/lib/access";
+import { isCheckoutTester, isFreeAccessMode, paidStartLabel } from "@/lib/access";
 import ManageBillingButton from "./manage-billing-button";
 import { getMemberStatus, isApprovedMember } from "@/lib/member-status";
 import MemberStatusNotice from "@/components/member-status-notice";
@@ -37,6 +37,7 @@ export default async function DashboardPage() {
   }
 
   const freeAccess = isFreeAccessMode();
+  const tester = isCheckoutTester(session.user.email); // テスト決済用の会員は無料期間中も契約状況を出す
 
   const [staff, active, subscription, approved, memberStatus, upcomingEvents, seminarVideos, stepVideos] = await Promise.all([
     isStaffOrAdmin(session.user.id),
@@ -131,7 +132,7 @@ export default async function DashboardPage() {
         </div>
       )}
 
-      {approved && !freeAccess && (
+      {approved && (!freeAccess || tester) && (
         <div className="mt-8 rounded-[4px] border border-line p-6">
           <h2 className="text-lg font-semibold">会員ステータス</h2>
           {staffOnly ? (

@@ -28,3 +28,16 @@ export function paidStartLabel(): string {
   const wd = ["日", "月", "火", "水", "木", "金", "土"][new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
   return `${y}年${m}月${d}日（${wd}）`;
 }
+
+/**
+ * 有料開始前のテスト決済用。CHECKOUT_TEST_EMAILS（カンマ区切り）に入っている会員だけは、
+ * 無料期間中でも料金ページから申し込める。テストが終わったら環境変数ごと消す。
+ */
+export function isCheckoutTester(email: string | null | undefined): boolean {
+  if (!email) return false;
+  const list = (process.env.CHECKOUT_TEST_EMAILS ?? "")
+    .split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+  return list.includes(email.toLowerCase());
+}
