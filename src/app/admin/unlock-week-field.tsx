@@ -31,7 +31,7 @@ export default function UnlockWeekField({
         <span className="text-sm text-muted">週</span>
       </div>
       <p className="mt-1 text-xs text-muted">
-        空欄なら最初から見られます。「2」なら入会から7日後、「3」なら14日後に解放（入会日＝会員承認日と有料プラン申し込み日の早い方）。
+        空欄なら最初から見られます。「2」なら入会から7日以上たった最初の金曜20時、「3」ならその翌週の金曜20時に解放（入会日＝会員承認日と有料プラン申し込み日の早い方）。
       </p>
     </div>
   );

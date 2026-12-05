@@ -64,7 +64,7 @@ export const videos = pgTable("videos", {
   sortOrder: integer("sort_order").notNull().default(0),
   // 予約配信: この日時になるまで会員には表示しない。null = すぐ公開
   publishAt: timestamp("publish_at", { mode: "date" }),
-  // 入会日から数えて何週目に解放するか（1 = 入会日すぐ、2 = 7日後…）。null = 最初から見られる
+  // 入会日から数えて何週目に解放するか（1 = 入会日すぐ、2 = 入会7日以上後の最初の金曜20時、以降毎週金曜20時）。null = 最初から見られる
   unlockWeek: integer("unlock_week"),
   // 無料公開：会員登録していない人も含めて誰でも見られる（/free とトップページに表示）
   isFree: boolean("is_free").notNull().default(false),

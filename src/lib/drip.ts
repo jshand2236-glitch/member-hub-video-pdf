@@ -7,7 +7,7 @@ import { subscriptions, users } from "@/db/schema";
  *
  * - 入会日 = 会員承認日と、最初に有料プランを申し込んだ日の早い方。
  *   どちらもなければ登録日。
- * - unlockWeek = 1 は入会日から、2 は7日後、3 は14日後…（日本時間の0時に解放）。
+ * - unlockWeek = 1 は入会日から。2 は入会から7日以上たった最初の金曜20時、3 はその翌週の金曜20時…（日本時間）。
  * - unlockWeek が空の動画は最初から見られる。管理者は常にすべて見られる。
  */
 const DAY = 24 * 3600 * 1000;
@@ -33,10 +33,23 @@ export async function getMemberStart(userId: string): Promise<Date | null> {
   return new Date(Math.min(...candidates.map((d) => d.getTime())));
 }
 
-/** 入会日（日本時間の日付の0時）から (week-1) 週後の日本時間0時。 */
+/** 解放する曜日と時刻（日本時間）。金曜日の20時。 */
+const UNLOCK_WEEKDAY = 5; // 0=日 … 5=金
+const UNLOCK_HOUR = 20;
+
+/**
+ * 第 week 週の動画が解放される日時。
+ * 第2週は「入会から7日以上たった最初の金曜20時」、以降は1週間ごとの金曜20時。
+ */
 export function unlockDate(start: Date, week: number): Date {
-  const startDayJst = Math.floor((start.getTime() + JST) / DAY) * DAY - JST;
-  return new Date(startDayJst + Math.max(0, week - 1) * 7 * DAY);
+  if (week <= 1) return start;
+  const earliest = start.getTime() + 7 * DAY;
+  // earliest 以降で最初の「金曜20時（日本時間）」を探す
+  const j = new Date(earliest + JST); // 日本時間の暦として読む
+  const dayStartJst = Date.UTC(j.getUTCFullYear(), j.getUTCMonth(), j.getUTCDate()) - JST;
+  let t = dayStartJst + ((UNLOCK_WEEKDAY - j.getUTCDay() + 7) % 7) * DAY + UNLOCK_HOUR * 3600 * 1000;
+  if (t < earliest) t += 7 * DAY;
+  return new Date(t + (week - 2) * 7 * DAY);
 }
 
 export type Lock = { locked: false } | { locked: true; unlocksAt: Date; daysLeft: number };
@@ -54,10 +67,11 @@ export function lockState(
 }
 
 const WD = ["日", "月", "火", "水", "木", "金", "土"];
-/** "11/14(土)" */
+/** "11/14(金) 20:00" */
 export function formatUnlockDate(d: Date): string {
   const j = new Date(d.getTime() + JST);
-  return `${j.getUTCMonth() + 1}/${j.getUTCDate()}(${WD[j.getUTCDay()]})`;
+  const hm = `${j.getUTCHours()}:${String(j.getUTCMinutes()).padStart(2, "0")}`;
+  return `${j.getUTCMonth() + 1}/${j.getUTCDate()}(${WD[j.getUTCDay()]}) ${hm}`;
 }
 
 /** 入会何日目・何週目か（入会日＝1日目・第1週。日本時間の日付で数える）。 */
