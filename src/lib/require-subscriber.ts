@@ -32,7 +32,7 @@ export async function requireActiveSubscriber(callbackPath: string): Promise<Ses
 
   const active = await hasActiveSubscription(session.user.id);
   if (!active) {
-    redirect("/pricing");
+    redirect("/pricing?need=1");
   }
 
   return session;

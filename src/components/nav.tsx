@@ -2,11 +2,13 @@ import Image from "next/image";
 import Link from "next/link";
 import { auth, signOut } from "@/auth";
 import { isAdminEmail } from "@/lib/admin";
+import { needsPlan } from "@/lib/join-plan";
 import SubmitButton from "@/components/submit-button";
 
 export default async function Nav() {
   const session = await auth();
   const isAdmin = isAdminEmail(session?.user?.email);
+  const showJoin = await needsPlan(session?.user);
 
   return (
     <header className="sticky top-0 z-50 border-b border-line bg-background/95 backdrop-blur">
@@ -44,6 +46,14 @@ export default async function Nav() {
               <Link href="/pdfs" className="hover:text-accent">
                 資料PDF
               </Link>
+              {showJoin && (
+                <Link
+                  href="/pricing"
+                  className="rounded-[4px] bg-accent px-4 py-2 text-xs tracking-wider text-white hover:bg-accent-hover"
+                >
+                  プランに申し込む
+                </Link>
+              )}
               {isAdmin && (
                 <Link
                   href="/admin"

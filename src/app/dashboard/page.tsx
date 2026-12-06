@@ -14,6 +14,8 @@ import { videos } from "@/db/schema";
 import { and, asc, eq, gt, isNotNull, isNull, or } from "drizzle-orm";
 import { formatUnlockDate, getMemberStart, lockState, memberProgress } from "@/lib/drip";
 import { isAdminEmail } from "@/lib/admin";
+import JoinPlanCallout from "@/components/join-plan-callout";
+import { getJoinPlanInfo } from "@/lib/join-plan";
 
 export const metadata = {
   title: "マイページ | FMC",
@@ -39,7 +41,8 @@ export default async function DashboardPage() {
   const freeAccess = isFreeAccessMode();
   const tester = isCheckoutTester(session.user.email); // テスト決済用の会員は無料期間中も契約状況を出す
 
-  const [staff, active, subscription, approved, memberStatus, upcomingEvents, seminarVideos, stepVideos] = await Promise.all([
+  const [join, staff, active, subscription, approved, memberStatus, upcomingEvents, seminarVideos, stepVideos] = await Promise.all([
+    getJoinPlanInfo(session.user),
     isStaffOrAdmin(session.user.id),
     hasActiveSubscription(session.user.id),
     getLatestSubscription(session.user.id),
@@ -77,6 +80,12 @@ export default async function DashboardPage() {
       <p className="mt-1 text-sm text-muted">
         {session.user.email}
       </p>
+
+      {join && (
+        <div className="mt-8">
+          <JoinPlanCallout {...join} />
+        </div>
+      )}
 
       {progress && (
         <div className="mt-8 grid grid-cols-2 overflow-hidden rounded-[4px] border border-line text-center">

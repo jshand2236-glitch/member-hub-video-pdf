@@ -13,12 +13,19 @@ import { redirect } from "next/navigation";
 import CheckoutButton from "./checkout-button";
 import Jp from "@/components/jp";
 import PriceTable, { PricingInfo } from "@/components/price-table";
+import JoinPlanCallout from "@/components/join-plan-callout";
+import { getJoinPlanInfo } from "@/lib/join-plan";
 
 export const metadata = {
   title: "料金プラン | FMC",
 };
 
-export default async function PricingPage() {
+export default async function PricingPage({
+  searchParams,
+}: {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const sp = (await searchParams) ?? {};
   const session = await auth();
   const user = session?.user?.id ? session.user : null;
   const freeAccess = isFreeAccessMode();
@@ -40,6 +47,7 @@ export default async function PricingPage() {
     student = row?.student ?? null;
   }
   const pricing = await getPricing();
+  const join = user ? await getJoinPlanInfo(user) : null;
   const base: PlanKey = basePlanFor({ student }, pricing);
 
   // ログイン中の人のボタン（申し込めない理由があれば案内文）
@@ -74,6 +82,12 @@ export default async function PricingPage() {
           </p>
         )}
       </div>
+
+      {join && (
+        <div className="mx-auto mt-10 max-w-2xl">
+          <JoinPlanCallout {...join} needMessage={sp.need === "1"} />
+        </div>
+      )}
 
       <div className="mt-12">
         <PriceTable pricing={pricing} base={base} current={!!user && base === "student"} action={user ? memberAction : undefined} />
