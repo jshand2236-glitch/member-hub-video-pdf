@@ -279,6 +279,9 @@ export default async function AdminPage(props: PageProps<"/admin">) {
       <section id="events" className="mt-12 scroll-mt-24">
         <h2 className="text-lg font-semibold">医療者交流会の開催日</h2>
         <p className="mt-1 text-sm text-muted">登録した開催日は、会員のマイページに表示されます（終わった回は自動で表示されなくなります）。</p>
+        <p className="mt-1 text-sm text-muted">
+          偶数月（2・4・6・8・10・12月）の第2日曜日の回は、次の2回分が自動で登録されます（時間・会場は前の回を引き継ぎます）。申し込みURLなどは登録後に「編集」で追加してください。日程が変わる月は編集で日付を変更、中止の月は削除すると、その月はもう自動では入りません。
+        </p>
         {eventError && (
           <p role="alert" className="mt-3 rounded-[4px] border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-700">
             開催日と申し込みURL（https:// から始まるもの）を確認してください。

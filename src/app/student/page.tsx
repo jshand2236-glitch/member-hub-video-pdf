@@ -11,15 +11,20 @@ import { getPricing } from "@/lib/pricing";
 import { requestStudentAction } from "./actions";
 
 export const metadata = {
-  title: "学生の方へ（学割） | FMC",
-  description: `医療系の学生は月額 ${yen(PLANS.student.amount)} の学割でFMCの動画講義と資料PDFを利用できます。`,
+  title: "学生の方へ | FMC",
+  description: "医療系の学生の方も、FMCの動画講義と資料PDFを利用できます。",
 };
 
-const STEPS = [
-  { title: "会員登録", body: "登録フォームで「学生です（学割を希望）」にチェックを入れ、学校名と学年を入力します。" },
-  { title: "運営が確認", body: "運営が学生であることを確認します。確認が終わるとメールでお知らせします。" },
-  { title: `${yen(PLANS.student.amount)}で申し込み`, body: "料金プランのページから、学割価格でお申し込みいただけます。" },
-];
+// 期間限定プラン（¥980）の受付中は、学割（¥1,980）の金額は出さない（¥980 と混乱するため）
+function steps(founderOpen: boolean, founderAmount: number) {
+  return [
+    { title: "会員登録", body: "登録フォームで「医療系の学生です」にチェックを入れ、学校名と学年を入力します。" },
+    { title: "運営が確認", body: "運営がご登録内容を確認します。確認が終わるとメールでお知らせします。" },
+    founderOpen
+      ? { title: `月額${yen(founderAmount)}で申し込み`, body: "料金プランのページから、期間限定プランにお申し込みいただけます。" }
+      : { title: `${yen(PLANS.student.amount)}で申し込み`, body: "料金プランのページから、学割価格でお申し込みいただけます。" },
+  ];
+}
 
 const MERITS = [
   "現役の医療者が講師の動画講義が見放題",
@@ -35,6 +40,8 @@ export default async function StudentPage(props: PageProps<"/student">) {
   const session = await auth();
   const freeAccess = isFreeAccessMode();
   const pricing = await getPricing();
+  const founderOpen = pricing.founder.open;
+  const STEPS = steps(founderOpen, pricing.founder.amount);
 
   let student: string | null = null;
   if (session?.user?.id) {
@@ -57,16 +64,23 @@ export default async function StudentPage(props: PageProps<"/student">) {
             現場の学びを。
           </h1>
           <p className="mt-6 text-sm leading-loose text-white/80">
-            <Jp>医療系の学校に通う学生の方は、学割でFMCをご利用いただけます。</Jp>
+            <Jp>{founderOpen ? "医療系の学校に通う学生の方も、FMCをご利用いただけます。" : "医療系の学校に通う学生の方は、学割でFMCをご利用いただけます。"}</Jp>
           </p>
-          <div className="mt-8 inline-flex items-baseline gap-3 rounded-[4px] border border-white/20 bg-white/5 px-5 py-4">
-            <span className="text-xs text-white/70">学割プラン 月額</span>
-            <span className="text-3xl font-bold text-white">{yen(PLANS.student.amount)}</span>
-            <span className="text-xs text-white/60 line-through">{yen(pricing.standard.amount)}</span>
-          </div>
-          {pricing.founder.open && (
-            <p className="mt-4 max-w-xl rounded-[4px] border border-accent/60 bg-accent/15 px-4 py-3 text-sm text-white">
-              <Jp>{`いまは期間限定プラン（月額 ${yen(pricing.founder.amount)}）があり、学生の方も学割よりお得にお申し込みいただけます（解約するまでずっとこの料金）。期間後は学割が適用されます。`}</Jp>
+          {founderOpen ? (
+            <div className="mt-8 inline-flex items-baseline gap-3 rounded-[4px] border border-white/20 bg-white/5 px-5 py-4">
+              <span className="text-xs text-white/70">期間限定プラン 月額</span>
+              <span className="text-3xl font-bold text-white">{yen(pricing.founder.amount)}</span>
+            </div>
+          ) : (
+            <div className="mt-8 inline-flex items-baseline gap-3 rounded-[4px] border border-white/20 bg-white/5 px-5 py-4">
+              <span className="text-xs text-white/70">学割プラン 月額</span>
+              <span className="text-3xl font-bold text-white">{yen(PLANS.student.amount)}</span>
+              <span className="text-xs text-white/60 line-through">{yen(pricing.standard.amount)}</span>
+            </div>
+          )}
+          {founderOpen && (
+            <p className="mt-4 max-w-xl text-sm text-white/80">
+              <Jp>期間中にお申し込みの方は、解約するまでずっとこの料金でご利用いただけます。</Jp>
             </p>
           )}
           {freeAccess && (
@@ -77,7 +91,7 @@ export default async function StudentPage(props: PageProps<"/student">) {
           {!session?.user && (
             <div className="mt-10">
               <Link href="/register?student=1" className="btn btn-primary">
-                学割で会員登録する
+                {founderOpen ? "学生の方の会員登録はこちら" : "学割で会員登録する"}
               </Link>
             </div>
           )}
@@ -87,7 +101,7 @@ export default async function StudentPage(props: PageProps<"/student">) {
       <section className="bg-background">
         <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
           <span className="eyebrow">What you get</span>
-          <h2 className="mt-3 font-serif text-2xl font-semibold">学割でできること</h2>
+          <h2 className="mt-3 font-serif text-2xl font-semibold">{founderOpen ? "学生の方ができること" : "学割でできること"}</h2>
           <ul className="mt-6 space-y-3 text-sm">
             {MERITS.map((m) => (
               <li key={m} className="flex items-center gap-3">
@@ -97,7 +111,7 @@ export default async function StudentPage(props: PageProps<"/student">) {
             ))}
           </ul>
           <p className="mt-6 text-xs text-muted">
-            <Jp>内容は一般の会員と同じです。料金だけが学割価格になります。</Jp>
+            <Jp>{founderOpen ? "内容は一般の会員と同じです。" : "内容は一般の会員と同じです。料金だけが学割価格になります。"}</Jp>
           </p>
         </div>
       </section>
@@ -129,11 +143,11 @@ export default async function StudentPage(props: PageProps<"/student">) {
           {!session?.user ? (
             <div className="rounded-[4px] border border-line p-6 text-center">
               <p className="text-sm">
-                <Jp>はじめての方は、会員登録から学割を申請できます。</Jp>
+                <Jp>{founderOpen ? "はじめての方は、会員登録の際に「医療系の学生です」にチェックを入れてください。" : "はじめての方は、会員登録から学割を申請できます。"}</Jp>
               </p>
               <div className="mt-5 flex flex-wrap justify-center gap-3">
                 <Link href="/register?student=1" className="btn btn-primary">
-                  学割で会員登録する
+                  {founderOpen ? "学生の方の会員登録はこちら" : "学割で会員登録する"}
                 </Link>
                 <Link
                   href="/login?callbackUrl=/student%23apply"
@@ -147,7 +161,9 @@ export default async function StudentPage(props: PageProps<"/student">) {
             <StatusBox title="学割が適用されています">
               {freeAccess
                 ? "有料プランが始まったら、学割価格でお申し込みいただけます。"
-                : `料金プランのページから、月額 ${yen(PLANS.student.amount)} でお申し込みいただけます。`}
+                : founderOpen
+                  ? `料金プランのページから、月額 ${yen(pricing.founder.amount)} でお申し込みいただけます。`
+                  : `料金プランのページから、月額 ${yen(PLANS.student.amount)} でお申し込みいただけます。`}
               {!freeAccess && (
                 <Link href="/pricing" className="mt-4 inline-block text-sm text-accent hover:underline">
                   料金プランへ →

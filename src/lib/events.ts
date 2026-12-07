@@ -1,6 +1,7 @@
 import { asc, desc, gte, lt } from "drizzle-orm";
 import { db } from "@/db";
 import { events } from "@/db/schema";
+import { ensureScheduledEvents } from "@/lib/event-schedule";
 
 export type EventRow = typeof events.$inferSelect;
 
@@ -30,6 +31,7 @@ export function daysUntil(eventDate: string): number {
 }
 
 export async function getUpcomingEvents(limit = 4) {
+  await ensureScheduledEvents(todayInJapan());
   return db
     .select()
     .from(events)
@@ -40,6 +42,7 @@ export async function getUpcomingEvents(limit = 4) {
 
 export async function getEventsForAdmin() {
   const today = todayInJapan();
+  await ensureScheduledEvents(today);
   const [upcoming, past] = await Promise.all([
     db.select().from(events).where(gte(events.eventDate, today)).orderBy(asc(events.eventDate)),
     db.select().from(events).where(lt(events.eventDate, today)).orderBy(desc(events.eventDate)).limit(10),
@@ -49,5 +52,6 @@ export async function getEventsForAdmin() {
 
 /** All events, newest first (for the "which 交流会 is this seminar from?" pickers). */
 export async function getAllEventsNewestFirst() {
+  await ensureScheduledEvents(todayInJapan());
   return db.select().from(events).orderBy(desc(events.eventDate));
 }

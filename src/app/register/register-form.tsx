@@ -90,9 +90,9 @@ export default function RegisterForm({ studentDefault = false }: { studentDefaul
             className="mt-0.5 h-4 w-4 accent-accent"
           />
           <span>
-            医療系の学生です（学割を希望）
+            医療系の学生です
             <span className="mt-0.5 block text-xs text-muted">
-              運営が確認のうえ、学割価格（月額 ¥1,980）でお申し込みいただけます。確認のため、学生証などをお願いすることがあります。
+              学生の方はチェックしてください。確認のため、学生証などをお願いすることがあります。
             </span>
           </span>
         </label>

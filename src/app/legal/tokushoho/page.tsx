@@ -20,7 +20,7 @@ export default async function TokushohoPage() {
     ["サービス名", "FUKUOKA MEDICAL CONNECT MEMBERS（会員制動画・資料配信サービス）"],
     [
       "販売価格（月額・税込）",
-      `${PLANS.founder.name}（期間中にお申し込みの方）${yen(pricing.founder.amount)}／${PLANS.standard.name}（期間終了後にお申し込みの方）${yen(pricing.standard.amount)}／${PLANS.student.name}（医療系の学校に在学中の方・運営による確認後）${yen(pricing.student.amount)}`,
+      `${PLANS.founder.name}（期間中にお申し込みの方）${yen(pricing.founder.amount)}／${PLANS.standard.name}（期間終了後にお申し込みの方）${yen(pricing.standard.amount)}${pricing.founder.open ? "" : `／${PLANS.student.name}（医療系の学校に在学中の方・運営による確認後）${yen(pricing.student.amount)}`}`,
     ],
     ["商品代金以外の必要料金", "インターネット接続にかかる通信料はお客様のご負担となります。"],
     ["お支払い方法", "クレジットカード決済（Stripe）"],

@@ -10,6 +10,7 @@ import { auth } from "@/auth";
 import { isAdminEmail } from "@/lib/admin";
 import { db } from "@/db";
 import { videos, pdfDocuments, users, events } from "@/db/schema";
+import { markAutoEventSkipped } from "@/lib/event-schedule";
 import { eq } from "drizzle-orm";
 import { deletePdf, storedPdfKeyFromUrl } from "@/lib/pdf-storage";
 import { isBodyPartSlug } from "@/data/body-parts";
@@ -254,6 +255,7 @@ export async function deleteEventAction(formData: FormData) {
   const id = String(formData.get("id") ?? "");
   if (!id) return;
   await db.delete(events).where(eq(events.id, id));
+  await markAutoEventSkipped(id); // 自動登録の回を消したら、その月は中止扱い
   revalidatePath("/admin");
   revalidatePath("/dashboard");
 }

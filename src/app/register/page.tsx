@@ -41,7 +41,7 @@ export default async function RegisterPage(props: PageProps<"/register">) {
         <div className="md:col-start-1 md:row-start-1">
           <span className="eyebrow">Join FMC</span>
           <h1 className="mt-2 font-serif text-2xl font-semibold sm:text-3xl">
-            {studentDefault ? "会員登録（学割）" : "会員登録"}
+            {studentDefault ? "会員登録（学生の方）" : "会員登録"}
           </h1>
           <p className="mt-3 text-sm leading-relaxed text-muted">
             <Jp>福岡の医療者が学び続けるための会員制サイトです。</Jp>
