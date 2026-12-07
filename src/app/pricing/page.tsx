@@ -92,7 +92,7 @@ export default async function PricingPage({
       <div className="mt-12">
         <PriceTable pricing={pricing} base={base} current={!!user && base === "student"} action={user ? memberAction : undefined} />
       </div>
-      <PricingInfo showJoin={!user} />
+      <PricingInfo showJoin={!user} showStudent={!pricing.founder.open} />
       <p className="mt-12 text-center text-xs">
         <Link href="/legal/tokushoho" className="text-accent hover:underline">
           特定商取引法に基づく表記

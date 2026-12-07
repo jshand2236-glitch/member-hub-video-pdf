@@ -1,11 +1,11 @@
 import { countDistinct, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { siteSettings, subscriptions } from "@/db/schema";
-import { PLANS, founderEndLabel, founderEndsAt, priceIdFor, type PlanKey } from "@/lib/plans";
+import { PLANS, founderEndLabel, priceIdFor, type PlanKey } from "@/lib/plans";
 
 /**
  * その時点の料金。
- * - 期間限定プラン（¥980）は、締め切り日（founderEndDate・既定 2027年12月31日）までに申し込んだ人。人数の上限なし。
+ * - 月額プラン（¥980）は、Price が設定されていれば期間を決めずに受け付ける（2026-12 決定）。人数の上限なし。
  *   申し込んだ人は解約するまでずっと ¥980（Stripe の仕様）。
  * - 期間後の料金は、管理画面で選んだ Stripe の Price（site_settings に保存）。
  */
@@ -58,7 +58,7 @@ export async function getPricing(): Promise<Pricing> {
     founder: {
       amount: PLANS.founder.amount,
       taken,
-      open: !!founderPriceId && Date.now() < founderEndsAt().getTime(),
+      open: !!founderPriceId, // 期間を決めず ¥980 を続ける（2026-12 決定）。締め切りの判定は外した
       endLabel: founderEndLabel(),
       priceId: founderPriceId,
     },

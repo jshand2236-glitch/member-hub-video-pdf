@@ -15,13 +15,13 @@ export const metadata = {
   description: "医療系の学生の方も、FMCの動画講義と資料PDFを利用できます。",
 };
 
-// 期間限定プラン（¥980）の受付中は、学割（¥1,980）の金額は出さない（¥980 と混乱するため）
+// 月額プラン（¥980）の受付中は、学割（¥1,980）の金額は出さない（¥980 と混乱するため）
 function steps(founderOpen: boolean, founderAmount: number) {
   return [
     { title: "会員登録", body: "登録フォームで「医療系の学生です」にチェックを入れ、学校名と学年を入力します。" },
     { title: "運営が確認", body: "運営がご登録内容を確認します。確認が終わるとメールでお知らせします。" },
     founderOpen
-      ? { title: `月額${yen(founderAmount)}で申し込み`, body: "料金プランのページから、期間限定プランにお申し込みいただけます。" }
+      ? { title: `月額${yen(founderAmount)}で申し込み`, body: "料金プランのページから、月額プランにお申し込みいただけます。" }
       : { title: `${yen(PLANS.student.amount)}で申し込み`, body: "料金プランのページから、学割価格でお申し込みいただけます。" },
   ];
 }
@@ -68,7 +68,7 @@ export default async function StudentPage(props: PageProps<"/student">) {
           </p>
           {founderOpen ? (
             <div className="mt-8 inline-flex items-baseline gap-3 rounded-[4px] border border-white/20 bg-white/5 px-5 py-4">
-              <span className="text-xs text-white/70">期間限定プラン 月額</span>
+              <span className="text-xs text-white/70">月額</span>
               <span className="text-3xl font-bold text-white">{yen(pricing.founder.amount)}</span>
             </div>
           ) : (
@@ -80,7 +80,7 @@ export default async function StudentPage(props: PageProps<"/student">) {
           )}
           {founderOpen && (
             <p className="mt-4 max-w-xl text-sm text-white/80">
-              <Jp>期間中にお申し込みの方は、解約するまでずっとこの料金でご利用いただけます。</Jp>
+              <Jp>解約するまで、この料金のままご利用いただけます。</Jp>
             </p>
           )}
           {freeAccess && (

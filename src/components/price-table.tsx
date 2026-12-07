@@ -10,7 +10,7 @@ const CARD: Record<PlanKey, { target: string; contents: string; note?: string }>
   founder: {
     target: "医療従事者の方",
     contents: BASE_CONTENTS,
-    note: "期間中にお申し込みの方は、解約するまでずっとこの料金でご利用いただけます。期間後にお申し込みの方は料金が上がります。",
+    note: "解約するまで、この料金のままご利用いただけます。",
   },
   standard: { target: "医療従事者の方", contents: BASE_CONTENTS },
   student: {
@@ -26,7 +26,7 @@ const CARD: Record<PlanKey, { target: string; contents: string; note?: string }>
 
 /**
  * 料金表。基本プラン（その人に当てはまる料金）を出す。プレミアムは PREMIUM_ENABLED のときだけ下に並べる。
- * 期間限定プランの受付中は、基本プランとして「期間限定プラン（¥980・◯月◯日まで）」を出す。
+ * 月額プラン（¥980）の受付中は、基本プランとしてそれを出す。
  *
  * - pricing: getPricing() の結果
  * - base: 基本プランとして見せる料金（basePlanFor() で決める）
@@ -69,11 +69,6 @@ export default function PriceTable({
                 </span>
               )}
             </h3>
-            {founder && (
-              <p className="mt-2 text-center text-sm">
-                <span className="rounded-full bg-accent px-3 py-1 font-sans text-xs font-semibold text-white">期間限定</span>
-              </p>
-            )}
 
             <dl className="mt-4 overflow-hidden rounded-[3px] border border-line text-sm">
               <dt className="bg-soft px-3 py-1.5 text-xs font-semibold">会費</dt>
@@ -124,7 +119,7 @@ export default function PriceTable({
 }
 
 /** 料金表の下に置く「決済サイクル・入会・プラン変更」の説明。 */
-export function PricingInfo({ showJoin }: { showJoin: boolean }) {
+export function PricingInfo({ showJoin, showStudent = true }: { showJoin: boolean; showStudent?: boolean }) {
   return (
     <div className="mt-14 space-y-12">
       <InfoBlock title="会費の決済サイクルについて">
@@ -153,17 +148,21 @@ export function PricingInfo({ showJoin }: { showJoin: boolean }) {
         <p>
           <Jp>プランの変更をご希望の方は、運営までご連絡ください。</Jp>
         </p>
-        <p>
-          <Jp>入会後に学生であることが分かった場合は、学生向けページから学割を申請できます。運営の確認後、次回の更新分から学割料金に切り替わります。</Jp>
-        </p>
+        {showStudent && (
+          <p>
+            <Jp>入会後に学生であることが分かった場合は、学生向けページから学割を申請できます。運営の確認後、次回の更新分から学割料金に切り替わります。</Jp>
+          </p>
+        )}
         <p>
           <Jp>解約はマイページの「お支払い情報・解約」からいつでも行えます。解約後も、お支払い済みの期間の終わりまではご利用いただけます。日割りでの返金はありません。</Jp>
         </p>
-        <div className="pt-3">
-          <Link href="/student" className="btn btn-outline w-full max-w-sm">
-            学割の申請はこちら
-          </Link>
-        </div>
+        {showStudent && (
+          <div className="pt-3">
+            <Link href="/student" className="btn btn-outline w-full max-w-sm">
+              学割の申請はこちら
+            </Link>
+          </div>
+        )}
       </InfoBlock>
     </div>
   );

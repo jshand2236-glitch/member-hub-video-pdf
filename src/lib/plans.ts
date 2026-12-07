@@ -14,7 +14,7 @@
 export type PlanKey = "founder" | "standard" | "student" | "premium";
 
 export const PLANS: Record<PlanKey, { name: string; amount: number }> = {
-  founder: { name: "期間限定プラン", amount: 980 },
+  founder: { name: "月額プラン", amount: 980 },
   standard: { name: "スタンダードプラン", amount: 3980 },
   student: { name: "学割プラン", amount: 1980 },
   premium: { name: "プレミアムプラン", amount: 9800 },

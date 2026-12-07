@@ -21,9 +21,9 @@ export default async function RegisterPage(props: PageProps<"/register">) {
   const freeAccess = isFreeAccessMode();
   const pricing = await getPricing();
   const f = pricing.founder;
-  // 表示する料金：期間限定プランの受付中なら ¥980、終わったら通常料金（学割つき）
+  // 表示する料金：月額プラン（¥980）の受付中ならそれ、Price 未設定なら通常料金（学割つき）
   const priceText = f.open
-    ? `月額 ${yen(f.amount)}（期間限定）`
+    ? `月額 ${yen(f.amount)}`
     : `月額 ${yen(pricing.standard.amount)}（学割 ${yen(pricing.student.amount)}）`;
 
   const steps = [
@@ -48,9 +48,9 @@ export default async function RegisterPage(props: PageProps<"/register">) {
           </p>
           {f.open && (
             <p className="mt-5 rounded-[4px] border border-accent bg-accent/10 px-4 py-3 text-sm">
-              <span className="font-semibold">{`期間限定 月額 ${yen(f.amount)}`}</span>
+              <span className="font-semibold">{`月額 ${yen(f.amount)}（税込）`}</span>
                             <span className="mt-1 block text-xs leading-relaxed text-muted">
-                <Jp>期間中にお申し込みの方は、解約するまでずっとこの料金でご利用いただけます。期間後は料金が上がります。</Jp>
+                <Jp>解約するまで、この料金のままご利用いただけます。</Jp>
               </span>
             </p>
           )}
