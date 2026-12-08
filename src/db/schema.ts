@@ -85,6 +85,8 @@ export const pdfDocuments = pgTable("pdf_documents", {
   bodyPart: text("body_part"),
   // Condition this document is about, e.g. "腰椎椎間板ヘルニア" (free text)
   disease: text("disease"),
+  // 医療者交流会のセミナースライド：開催回。設定すると /pdfs の「オフラインセミナー」と、同じ回の動画ページに出る
+  eventId: text("event_id").references(() => events.id, { onDelete: "set null" }),
   sortOrder: integer("sort_order").notNull().default(0),
   // 予約配信: この日時になるまで会員には表示しない。null = すぐ公開
   publishAt: timestamp("publish_at", { mode: "date" }),

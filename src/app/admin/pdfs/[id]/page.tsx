@@ -11,6 +11,7 @@ import { updatePdfAction } from "../../actions";
 import PdfReplaceForm from "./pdf-replace-form";
 import SubmitButton from "@/components/submit-button";
 import PublishAtField from "../../publish-at-field";
+import { formatEventDate, getAllEventsNewestFirst } from "@/lib/events";
 
 export const metadata = {
   title: "資料PDFの編集 | FMC",
@@ -36,6 +37,7 @@ export default async function EditPdfPage(props: PageProps<"/admin/pdfs/[id]">) 
   const [doc] = await db.select().from(pdfDocuments).where(eq(pdfDocuments.id, id)).limit(1);
   if (!doc) notFound();
 
+  const allEvents = await getAllEventsNewestFirst();
   const key = storedPdfKeyFromUrl(doc.url);
   const manifest = key ? await getPdfManifest(key) : null;
   const diseases = [
@@ -86,6 +88,20 @@ export default async function EditPdfPage(props: PageProps<"/admin/pdfs/[id]">) 
               defaultValue={doc.description ?? ""}
               className={inputClass}
             />
+          </div>
+          <div className="sm:col-span-2">
+            <label className={labelClass} htmlFor="eventId">
+              医療者交流会のセミナースライド
+            </label>
+            <select id="eventId" name="eventId" defaultValue={doc.eventId ?? ""} className={inputClass}>
+              <option value="">セミナーのスライドではない（通常の資料）</option>
+              {allEvents.map((e) => (
+                <option key={e.id} value={e.id}>
+                  {formatEventDate(e.eventDate)} {e.title}
+                </option>
+              ))}
+            </select>
+            <p className="mt-1 text-xs text-muted">開催回を選んだときは、部位・疾患名は使いません（「オフラインセミナー」にまとめて表示されます）。</p>
           </div>
           <div>
             <label className={labelClass} htmlFor="bodyPart">

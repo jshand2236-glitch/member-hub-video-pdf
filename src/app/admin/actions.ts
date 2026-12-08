@@ -122,19 +122,24 @@ export async function updatePdfAction(formData: FormData) {
   if (!id || !title) {
     throw new Error("タイトルは必須です");
   }
-  const bodyPart = isBodyPartSlug(bodyPartRaw) ? bodyPartRaw : null;
+  const eventIdRaw = String(formData.get("eventId") ?? "").trim();
+  const eventId = eventIdRaw && (await eventExists(eventIdRaw)) ? eventIdRaw : null;
+  // セミナースライド（開催回あり）は部位・疾患を付けない
+  const bodyPart = !eventId && isBodyPartSlug(bodyPartRaw) ? bodyPartRaw : null;
+  const dis = eventId ? null : disease || null;
   const [current] = await db.select().from(pdfDocuments).where(eq(pdfDocuments.id, id)).limit(1);
   if (!current) return;
   // Moved to another part/condition: put it at the end of that group.
-  const sameGroup = current.bodyPart === bodyPart && (current.disease ?? null) === (disease || null);
-  const sortOrder = sameGroup ? current.sortOrder : await nextPdfSortOrder(bodyPart, disease || null);
+  const sameGroup = current.bodyPart === bodyPart && (current.disease ?? null) === dis;
+  const sortOrder = sameGroup ? current.sortOrder : await nextPdfSortOrder(bodyPart, dis);
   await db
     .update(pdfDocuments)
     .set({
       title,
       description: description || null,
       bodyPart,
-      disease: disease || null,
+      disease: dis,
+      eventId,
       sortOrder,
       publishAt: parsePublishAt(formData.get("publishAt")),
     })

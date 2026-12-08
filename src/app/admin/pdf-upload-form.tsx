@@ -10,7 +10,8 @@ const labelClass = "block text-sm font-medium";
 const inputClass =
   "mt-1 w-full rounded-[4px] border border-line bg-transparent px-3 py-2 text-sm outline-none focus:border-accent";
 
-export default function PdfUploadForm({ diseases }: { diseases: string[] }) {
+export default function PdfUploadForm({ diseases, events }: { diseases: string[]; events: { id: string; label: string }[] }) {
+  const [eventId, setEventId] = useState("");
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const [status, setStatus] = useState<{ kind: "idle" | "busy" | "done" | "error"; message?: string }>({
@@ -43,11 +44,13 @@ export default function PdfUploadForm({ diseases }: { diseases: string[] }) {
           bodyPart: String(data.get("bodyPart") ?? ""),
           disease: String(data.get("disease") ?? ""),
           publishAt: String(data.get("publishAt") ?? ""),
+          eventId: String(data.get("eventId") ?? ""),
         }),
       });
       if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? "登録に失敗しました");
 
       formRef.current?.reset();
+      setEventId("");
       setStatus({ kind: "done", message: `「${String(data.get("title"))}」を追加しました` });
       router.refresh();
     } catch (err) {
@@ -63,9 +66,23 @@ export default function PdfUploadForm({ diseases }: { diseases: string[] }) {
         <label className={labelClass}>タイトル</label>
         <input name="title" required className={inputClass} />
       </div>
-      <div>
+      <div className="sm:col-span-2">
+        <label className={labelClass}>医療者交流会のセミナースライド</label>
+        <select name="eventId" value={eventId} onChange={(e) => setEventId(e.target.value)} className={inputClass}>
+          <option value="">セミナーのスライドではない（通常の資料）</option>
+          {events.map((ev) => (
+            <option key={ev.id} value={ev.id}>
+              {ev.label}
+            </option>
+          ))}
+        </select>
+        <p className="mt-1 text-xs text-muted">
+          開催回を選ぶと、資料PDFページの「オフラインセミナー」に開催回ごとにまとめて表示され、同じ回のセミナー動画のページにも「この回のスライド」として出ます（部位・疾患名は不要です）。
+        </p>
+      </div>
+      <div className={eventId ? "hidden" : ""}>
         <label className={labelClass}>部位</label>
-        <select name="bodyPart" required defaultValue="" className={inputClass}>
+        <select name="bodyPart" required={!eventId} defaultValue="" className={inputClass}>
           <option value="" disabled>
             選択してください
           </option>
@@ -76,11 +93,11 @@ export default function PdfUploadForm({ diseases }: { diseases: string[] }) {
           ))}
         </select>
       </div>
-      <div>
+      <div className={eventId ? "hidden" : ""}>
         <label className={labelClass}>疾患名</label>
         <input
           name="disease"
-          required
+          required={!eventId}
           list="pdf-diseases"
           placeholder="例: 腰椎椎間板ヘルニア"
           className={inputClass}

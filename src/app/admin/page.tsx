@@ -471,9 +471,14 @@ export default async function AdminPage(props: PageProps<"/admin">) {
         <h2 className="text-lg font-semibold">PDF資料を追加</h2>
         <PdfUploadForm
           diseases={[...new Set(allPdfs.map((d) => d.disease).filter((d): d is string => !!d))].sort()}
+          events={allEvents.map((e) => ({ id: e.id, label: `${formatEventDate(e.eventDate)} ${e.title}` }))}
         />
 
-        <PdfAdminList docs={allPdfs} order={partOrder} />
+        <PdfAdminList
+          docs={allPdfs}
+          order={partOrder}
+          eventLabels={Object.fromEntries(allEvents.map((e) => [e.id, `${formatEventDate(e.eventDate)} ${e.title}`]))}
+        />
       </section>
     </div>
   );

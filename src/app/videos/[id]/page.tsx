@@ -2,13 +2,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireActiveSubscriber } from "@/lib/require-subscriber";
 import { db } from "@/db";
-import { events, videos } from "@/db/schema";
+import { events, pdfDocuments, videos } from "@/db/schema";
 import { formatEventDate } from "@/lib/events";
-import { eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { findBodyPart } from "@/data/body-parts";
 import { isAdminEmail } from "@/lib/admin";
 import { formatUnlockDate, getMemberStart, lockState } from "@/lib/drip";
-import { formatPublishAt, isPublished } from "@/lib/publish";
+import { formatPublishAt, isPublished, isPublishedSql } from "@/lib/publish";
 import { hasPremiumAccess, isPremiumLocked } from "@/lib/premium";
 import { recordView } from "@/lib/views";
 import { after } from "next/server";
@@ -53,9 +53,17 @@ export default async function VideoDetailPage(props: PageProps<"/videos/[id]">) 
     after(() => recordView(uid, "video", video.id));
   }
   const part = findBodyPart(video.bodyPart);
-  const [event] = video.eventId
-    ? await db.select().from(events).where(eq(events.id, video.eventId)).limit(1)
-    : [];
+  const [[event], slides] = video.eventId
+    ? await Promise.all([
+        db.select().from(events).where(eq(events.id, video.eventId)).limit(1),
+        // 同じ開催回のセミナースライド（資料PDF）
+        db
+          .select({ id: pdfDocuments.id, title: pdfDocuments.title, url: pdfDocuments.url })
+          .from(pdfDocuments)
+          .where(and(eq(pdfDocuments.eventId, video.eventId), isPublishedSql(pdfDocuments.publishAt)))
+          .orderBy(asc(pdfDocuments.sortOrder), asc(pdfDocuments.createdAt)),
+      ])
+    : [[], []];
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-16 sm:px-6">
@@ -127,6 +135,27 @@ export default async function VideoDetailPage(props: PageProps<"/videos/[id]">) 
             allowFullScreen
           />
         </div>
+      )}
+      {slides.length > 0 && (
+        <section className="mt-8 rounded-[4px] border border-line p-5" aria-labelledby="slides-heading">
+          <h2 id="slides-heading" className="flex items-center gap-2 text-sm font-semibold">
+            <span className="h-3.5 w-[3px] bg-accent" aria-hidden="true" />
+            この回のスライド
+          </h2>
+          <ul className="mt-3 space-y-2">
+            {slides.map((s) => (
+              <li key={s.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+                <Link href={`/pdfs/${s.id}`} className="font-medium hover:text-accent">
+                  <span className="mr-2 rounded-[3px] bg-navy px-1.5 py-0.5 font-sans text-[10px] font-semibold tracking-wider text-accent-light">PDF</span>
+                  {s.title}
+                </Link>
+                <a href={s.url} target="_blank" rel="noopener noreferrer" className="font-sans text-xs text-muted hover:underline">
+                  新しいタブ / ダウンロード
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
       {isAdmin && video.unlockWeek && video.unlockWeek > 1 && (
         <p className="mt-3 text-xs text-muted">ステップ配信：会員には入会{video.unlockWeek}週目に解放されます（管理者は常に視聴できます）。</p>

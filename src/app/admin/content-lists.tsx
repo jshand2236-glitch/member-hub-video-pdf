@@ -216,7 +216,17 @@ export function VideoAdminList({ videos, events, order }: { videos: Video[]; eve
   );
 }
 
-export function PdfAdminList({ docs, order }: { docs: Doc[]; order: string[] }) {
+export function PdfAdminList({
+  docs: rawDocs,
+  order,
+  eventLabels = {},
+}: {
+  docs: Doc[];
+  order: string[];
+  eventLabels?: Record<string, string>;
+}) {
+  // セミナースライドは「オフラインセミナー」の中で開催回ごとに見せる
+  const docs = rawDocs.map((d) => (d.eventId ? { ...d, disease: eventLabels[d.eventId] ?? "開催回なし" } : d));
   if (docs.length === 0) return <p className="mt-8 text-sm text-muted">まだ資料がありません。</p>;
   return (
     <div className="mt-10">
@@ -225,7 +235,7 @@ export function PdfAdminList({ docs, order }: { docs: Doc[]; order: string[] }) 
         会員ページと同じく部位・疾患ごとに並んでいます。↑↓ で疾患の中での表示順を入れ替えられます。新しく追加した資料はその疾患の最後に入ります。
       </p>
       <div className="mt-5 space-y-6">
-        {byPart(docs, order).map((g) => (
+        {byPart(docs, order, { label: "オフラインセミナー・未分類", atSeminarPosition: true }).map((g) => (
           <div key={g.slug}>
             <p className="flex items-center gap-2 border-b border-line pb-2 text-sm font-semibold">
               <span className="h-3.5 w-[3px] bg-accent" aria-hidden="true" />

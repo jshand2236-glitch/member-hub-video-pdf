@@ -1,12 +1,13 @@
 import { getViewedIds } from "@/lib/views";
 import { isPublishedSql } from "@/lib/publish";
 import Link from "next/link";
-import { asc } from "drizzle-orm";
+import { asc, desc } from "drizzle-orm";
 import { requireActiveSubscriber } from "@/lib/require-subscriber";
 import { db } from "@/db";
-import { pdfDocuments } from "@/db/schema";
+import { events, pdfDocuments } from "@/db/schema";
+import { formatEventDate } from "@/lib/events";
 import { UNCATEGORIZED, findBodyPart } from "@/data/body-parts";
-import { getPartOrder, orderedBodyParts } from "@/lib/part-order";
+import { SEMINAR_SLUG, SEMINAR_LABEL, getPartOrder, orderedBodyParts } from "@/lib/part-order";
 import FilterChip from "@/components/filter-chip";
 
 export const metadata = {
@@ -75,11 +76,12 @@ function DocRow({ doc, viewed = false }: { doc: Doc; viewed?: boolean }) {
 
 export default async function PdfsPage(props: PageProps<"/pdfs">) {
   // Access check and data load run in parallel to save a database round trip.
-  const [session, allDocs, partOrder, sp] = await Promise.all([
+  const [session, allDocs, partOrder, sp, allEvents] = await Promise.all([
     requireActiveSubscriber("/pdfs"),
     db.select().from(pdfDocuments).where(isPublishedSql(pdfDocuments.publishAt)).orderBy(asc(pdfDocuments.sortOrder), asc(pdfDocuments.createdAt)),
     getPartOrder(),
     props.searchParams,
+    db.select().from(events).orderBy(desc(events.eventDate)),
   ]);
   const viewedIds = await getViewedIds(session.user!.id!, "pdf");
   const pick = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
@@ -87,13 +89,24 @@ export default async function PdfsPage(props: PageProps<"/pdfs">) {
   const diseaseParam = pick(sp?.disease);
 
 
+  // セミナースライド（開催回つき）は「オフラインセミナー」にまとめ、部位・疾患の分類からは外す
+  const seminarDocs = allDocs.filter((d) => d.eventId);
+  const normalDocs = allDocs.filter((d) => !d.eventId);
+  // 開催回ごと（新しい回が先）
+  const seminarGroups: [string, Doc[]][] = allEvents
+    .map((e) => [`${formatEventDate(e.eventDate)} ${e.title}`, seminarDocs.filter((d) => d.eventId === e.id)] as [string, Doc[]])
+    .filter(([, docs]) => docs.length > 0);
+
+  const bodyParts = orderedBodyParts(partOrder).map((p) => ({ ...p, docs: normalDocs.filter((d) => d.bodyPart === p.slug) }));
+  const seminarPart = { slug: SEMINAR_SLUG, label: SEMINAR_LABEL, en: "Offline seminar", docs: seminarDocs };
   const parts = [
-    ...orderedBodyParts(partOrder).map((p) => ({ ...p, docs: allDocs.filter((d) => d.bodyPart === p.slug) })),
-    { ...UNCATEGORIZED, docs: allDocs.filter((d) => !findBodyPart(d.bodyPart)) },
+    ...[...bodyParts, seminarPart].sort((a, b) => partOrder.indexOf(a.slug) - partOrder.indexOf(b.slug)),
+    { ...UNCATEGORIZED, docs: normalDocs.filter((d) => !findBodyPart(d.bodyPart)) },
   ].filter((p) => p.docs.length > 0);
 
   const selectedPart = parts.find((p) => p.slug === partParam);
-  const inScope = selectedPart ? selectedPart.docs : allDocs;
+  const seminarSelected = selectedPart?.slug === SEMINAR_SLUG;
+  const inScope = selectedPart ? (seminarSelected ? [] : selectedPart.docs) : normalDocs;
   const diseases = groupByDisease(inScope);
   const selectedDisease = diseases.find(([name]) => name === diseaseParam)?.[0];
 
@@ -130,7 +143,7 @@ export default async function PdfsPage(props: PageProps<"/pdfs">) {
                 ))}
               </nav>
             </div>
-            <div>
+            <div className={seminarSelected || diseases.length === 0 ? "hidden" : ""}>
               <p className="mb-2 font-sans text-[11px] tracking-[0.2em] text-muted">
                 疾患{selectedPart ? `（${selectedPart.label}）` : ""}
               </p>
@@ -176,7 +189,7 @@ export default async function PdfsPage(props: PageProps<"/pdfs">) {
                 </div>
 
                 <div className="mt-6 space-y-8">
-                  {groupByDisease(p.docs).map(([name, docs]) => (
+                  {(p.slug === SEMINAR_SLUG ? seminarGroups : groupByDisease(p.docs)).map(([name, docs]) => (
                     <div key={name}>
                       <h3 className="flex items-center gap-2 text-sm font-semibold">
                         <span className="h-3.5 w-[3px] bg-accent" aria-hidden="true" />
