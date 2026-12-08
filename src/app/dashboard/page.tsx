@@ -48,7 +48,7 @@ export default async function DashboardPage() {
     getLatestSubscription(session.user.id),
     isApprovedMember(session.user),
     getMemberStatus(session.user.id),
-    getUpcomingEvents(4),
+    getUpcomingEvents(1), // 会員には次の1回だけ見せる
     db.select({ id: videos.id }).from(videos).where(and(or(isNotNull(videos.eventId), isNull(videos.bodyPart)), isPublishedSql(videos.publishAt))),
     db
       .select({ id: videos.id, title: videos.title, unlockWeek: videos.unlockWeek })

@@ -11,7 +11,7 @@ import { events, siteSettings } from "@/db/schema";
  */
 const FIRST_MONTH = "2027-02"; // ここより前の月は自動で作らない
 const MONTHS = [2, 4, 6, 8, 10, 12];
-const AHEAD = 2; // 先の何回分まで登録しておくか
+const AHEAD = 1; // 次の1回だけ登録する（終わったらその次が入る）
 const SKIP_KEY = "autoEventsSkipped"; // 削除（中止）した自動登録の月 ["2027-04", ...]
 
 export const AUTO_EVENT_PREFIX = "auto-";
