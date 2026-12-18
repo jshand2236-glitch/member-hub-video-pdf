@@ -11,6 +11,7 @@ import { updatePdfAction } from "../../actions";
 import PdfReplaceForm from "./pdf-replace-form";
 import SubmitButton from "@/components/submit-button";
 import PublishAtField from "../../publish-at-field";
+import UnlockWeekField from "../../unlock-week-field";
 import { formatEventDate, getAllEventsNewestFirst } from "@/lib/events";
 
 export const metadata = {
@@ -135,6 +136,7 @@ export default async function EditPdfPage(props: PageProps<"/admin/pdfs/[id]">) 
             </datalist>
           </div>
           <PublishAtField defaultValue={doc.publishAt} inputClass={inputClass} labelClass={labelClass} />
+          <UnlockWeekField defaultValue={doc.unlockWeek} inputClass={inputClass} labelClass={labelClass} />
           <div className="sm:col-span-2 flex flex-wrap items-center gap-4">
             <SubmitButton
             pendingLabel="保存中…"

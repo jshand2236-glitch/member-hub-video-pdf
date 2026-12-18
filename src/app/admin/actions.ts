@@ -142,6 +142,7 @@ export async function updatePdfAction(formData: FormData) {
       eventId,
       sortOrder,
       publishAt: parsePublishAt(formData.get("publishAt")),
+      unlockWeek: parseUnlockWeek(formData.get("unlockWeek")),
     })
     .where(eq(pdfDocuments.id, id));
   revalidatePath("/admin");

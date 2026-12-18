@@ -253,7 +253,7 @@ export function PdfAdminList({
                       count={items.length}
                       id={d.id}
                       title={d.title}
-                      meta={d.description ?? ""}
+                      meta={[d.unlockWeek ? `ステップ配信 第${d.unlockWeek}週` : null, d.description].filter(Boolean).join(" ・ ")}
                       publishAt={d.publishAt}
                       editHref={`/admin/pdfs/${d.id}`}
                       editLabel="編集・差し替え"

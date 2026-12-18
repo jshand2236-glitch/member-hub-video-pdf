@@ -1,5 +1,6 @@
 "use client";
 import PublishAtField from "./publish-at-field";
+import UnlockWeekField from "./unlock-week-field";
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -44,6 +45,7 @@ export default function PdfUploadForm({ diseases, events }: { diseases: string[]
           bodyPart: String(data.get("bodyPart") ?? ""),
           disease: String(data.get("disease") ?? ""),
           publishAt: String(data.get("publishAt") ?? ""),
+          unlockWeek: String(data.get("unlockWeek") ?? ""),
           eventId: String(data.get("eventId") ?? ""),
         }),
       });
@@ -114,6 +116,7 @@ export default function PdfUploadForm({ diseases, events }: { diseases: string[]
         <textarea name="description" rows={2} className={inputClass} />
       </div>
       <PublishAtField id="add-pdf-publishAt" inputClass={inputClass} labelClass={labelClass} />
+      <UnlockWeekField id="add-pdf-unlockWeek" inputClass={inputClass} labelClass={labelClass} />
       <div className="sm:col-span-2">
         <label className={labelClass}>PDFファイル</label>
         <input name="file" type="file" accept="application/pdf,.pdf" required className={`${inputClass} py-1.5`} />

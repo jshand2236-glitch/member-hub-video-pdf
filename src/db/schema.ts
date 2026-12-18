@@ -90,6 +90,8 @@ export const pdfDocuments = pgTable("pdf_documents", {
   sortOrder: integer("sort_order").notNull().default(0),
   // 予約配信: この日時になるまで会員には表示しない。null = すぐ公開
   publishAt: timestamp("publish_at", { mode: "date" }),
+  // ステップ配信（動画と同じ）：入会何週目に解放するか。null = 最初から
+  unlockWeek: integer("unlock_week"),
   createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
 });
 

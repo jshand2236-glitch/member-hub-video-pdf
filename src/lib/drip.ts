@@ -86,3 +86,9 @@ export function memberProgress(start: Date, now = new Date()): { day: number; we
     since: `${s.getUTCFullYear()}年${s.getUTCMonth() + 1}月${s.getUTCDate()}日`,
   };
 }
+
+/** フォームの「第◯週」を保存用の値に（2〜104 以外は null＝最初から）。 */
+export function parseUnlockWeekValue(raw: unknown): number | null {
+  const n = Number(String(raw ?? "").trim());
+  return Number.isInteger(n) && n >= 2 && n <= 104 ? n : null;
+}

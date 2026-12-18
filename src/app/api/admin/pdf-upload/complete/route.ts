@@ -10,6 +10,7 @@ import { finalizePdf, PDF_KEY_PATTERN, PDF_MAX_PARTS } from "@/lib/pdf-storage";
 import { isBodyPartSlug } from "@/data/body-parts";
 import { nextPdfSortOrder } from "@/lib/ordering";
 import { parsePublishAt } from "@/lib/publish";
+import { parseUnlockWeekValue } from "@/lib/drip";
 
 const bodySchema = z.object({
   key: z.string().regex(PDF_KEY_PATTERN),
@@ -21,6 +22,7 @@ const bodySchema = z.object({
   bodyPart: z.string().optional(),
   disease: z.string().trim().max(100).optional(),
   publishAt: z.string().optional(),
+  unlockWeek: z.string().max(10).optional(),
   eventId: z.string().max(100).optional(),
 });
 
@@ -58,6 +60,7 @@ export async function POST(req: NextRequest) {
     disease: dis,
     eventId,
     publishAt: parsePublishAt(publishAt),
+    unlockWeek: parseUnlockWeekValue(parsed.data.unlockWeek),
     // New PDFs go to the end of their part/condition group.
     sortOrder: await nextPdfSortOrder(part, dis),
   });

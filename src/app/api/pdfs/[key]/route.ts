@@ -10,6 +10,7 @@ import { pdfDocuments } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { isAdminEmail } from "@/lib/admin";
 import { isPublished } from "@/lib/publish";
+import { getMemberStart, lockState } from "@/lib/drip";
 
 // Member-only PDF download/viewer endpoint. Same access rule as /pdfs.
 export async function GET(req: NextRequest, ctx: RouteContext<"/api/pdfs/[key]">) {
@@ -31,12 +32,17 @@ export async function GET(req: NextRequest, ctx: RouteContext<"/api/pdfs/[key]">
   }
   // 予約配信中の資料は公開日時まで管理者以外には返さない
   const [doc] = await db
-    .select({ id: pdfDocuments.id, publishAt: pdfDocuments.publishAt })
+    .select({ id: pdfDocuments.id, publishAt: pdfDocuments.publishAt, unlockWeek: pdfDocuments.unlockWeek })
     .from(pdfDocuments)
     .where(eq(pdfDocuments.url, `/api/pdfs/${key}`))
     .limit(1);
   if (doc && !isPublished(doc.publishAt) && !isAdminEmail(session.user.email)) {
     return new NextResponse("Not found", { status: 404 });
+  }
+  // ステップ配信：解放日より前はファイルも返さない
+  if (doc?.unlockWeek && doc.unlockWeek > 1 && !isAdminEmail(session.user.email)) {
+    const lock = lockState(doc.unlockWeek, await getMemberStart(session.user.id));
+    if (lock.locked) return new NextResponse("この資料はまだ公開前です", { status: 403 });
   }
 
   // 「新しいタブ / ダウンロード」から直接開いた場合も閲覧済みにする

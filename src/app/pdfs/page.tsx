@@ -9,6 +9,8 @@ import { formatEventDate } from "@/lib/events";
 import { UNCATEGORIZED, findBodyPart } from "@/data/body-parts";
 import { SEMINAR_SLUG, SEMINAR_LABEL, getPartOrder, orderedBodyParts } from "@/lib/part-order";
 import FilterChip from "@/components/filter-chip";
+import { isAdminEmail } from "@/lib/admin";
+import { formatUnlockDate, getMemberStart, lockState, type Lock } from "@/lib/drip";
 
 export const metadata = {
   title: "会員限定資料PDF | FMC",
@@ -37,7 +39,28 @@ function listHref(part?: string, disease?: string) {
   return s ? `/pdfs?${s}` : "/pdfs";
 }
 
-function DocRow({ doc, viewed = false }: { doc: Doc; viewed?: boolean }) {
+function DocRow({ doc, viewed = false, lock = { locked: false } }: { doc: Doc; viewed?: boolean; lock?: Lock }) {
+  if (lock.locked) {
+    return (
+      <li className="flex items-start gap-4 border border-line bg-soft p-4">
+        <span
+          aria-hidden="true"
+          className="flex h-14 w-11 shrink-0 items-center justify-center rounded-[3px] bg-navy/60 text-accent-light"
+        >
+          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8">
+            <rect x="5" y="11" width="14" height="9" rx="1.5" />
+            <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+          </svg>
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="font-medium leading-snug text-muted">{doc.title}</p>
+          <p className="mt-1 text-xs text-accent">
+            あと{lock.daysLeft}日で公開（{formatUnlockDate(lock.unlocksAt)}）
+          </p>
+        </div>
+      </li>
+    );
+  }
   return (
     <li className="flex items-start gap-4 border border-line bg-background p-4 transition hover:border-accent">
       <span
@@ -84,6 +107,11 @@ export default async function PdfsPage(props: PageProps<"/pdfs">) {
     db.select().from(events).orderBy(desc(events.eventDate)),
   ]);
   const viewedIds = await getViewedIds(session.user!.id!, "pdf");
+  // ステップ配信：入会日から数えて解放前の資料は鍵つきで表示（管理者は常に見られる）
+  const isAdmin = isAdminEmail(session.user?.email);
+  const memberStart =
+    !isAdmin && allDocs.some((d) => d.unlockWeek && d.unlockWeek > 1) ? await getMemberStart(session.user!.id!) : null;
+  const lockOf = (d: Doc) => lockState(d.unlockWeek, memberStart, { isAdmin });
   const pick = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
   const partParam = pick(sp?.part);
   const diseaseParam = pick(sp?.disease);
@@ -198,7 +226,7 @@ export default async function PdfsPage(props: PageProps<"/pdfs">) {
                       </h3>
                       <ul className="mt-3 grid gap-3 md:grid-cols-2">
                         {docs.map((d) => (
-                          <DocRow key={d.id} doc={d} viewed={viewedIds.has(d.id)} />
+                          <DocRow key={d.id} doc={d} viewed={viewedIds.has(d.id)} lock={lockOf(d)} />
                         ))}
                       </ul>
                     </div>
