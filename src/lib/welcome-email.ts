@@ -3,6 +3,7 @@ import { isMailConfigured, sendMail } from "@/lib/mailer";
 import { getAppUrl } from "@/lib/url";
 import { isFreeAccessMode } from "@/lib/access";
 import { TRIAL_DAYS } from "@/lib/billing";
+import { planGuideLabel } from "@/lib/plans";
 
 function escapeHtml(s: string) {
   return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -65,6 +66,8 @@ export function queueWelcomeEmail(user: { email: string; name?: string | null })
   queueMail("welcome-email", () => {
     const base = getAppUrl();
     const greeting = user.name ? `${user.name} 様` : "会員様";
+    const paid = !isFreeAccessMode();
+    const plan = planGuideLabel();
     return {
       to: user.email,
       subject: "【FMC】会員登録を受け付けました",
@@ -75,7 +78,12 @@ export function queueWelcomeEmail(user: { email: string; name?: string | null })
         "会員登録を受け付けました。",
         "",
         "FMCは医療従事者限定のコミュニティのため、運営がご登録内容を確認したうえで承認を行っています。",
-        "承認後にご利用いただけます。承認が完了しましたら、改めてメールでお知らせします。",
+        ...(paid
+          ? [
+              "承認が完了しましたら、改めてメールでお知らせします。",
+              `承認後、${plan}にお申し込みいただくと、動画講義と資料PDFをご覧いただけます。`,
+            ]
+          : ["承認後にご利用いただけます。承認が完了しましたら、改めてメールでお知らせします。"]),
         "",
         `ご登録メールアドレス：${user.email}`,
         `パスワードをお忘れの場合：${base}/forgot-password`,
@@ -88,7 +96,11 @@ export function queueWelcomeEmail(user: { email: string; name?: string | null })
         `<p>${escapeHtml(greeting)}</p>
          <p>このたびは FUKUOKA MEDICAL CONNECT（FMC）にご登録いただき、ありがとうございます。</p>
          <p>FMCは医療従事者限定のコミュニティのため、運営がご登録内容を確認したうえで承認を行っています。<br>
-         <strong>承認後にご利用いただけます。</strong>承認が完了しましたら、改めてメールでお知らせします。</p>
+         ${
+           paid
+             ? `承認が完了しましたら、改めてメールでお知らせします。<br>承認後、<strong>${escapeHtml(plan)}にお申し込みいただくと</strong>、動画講義と資料PDFをご覧いただけます。`
+             : "<strong>承認後にご利用いただけます。</strong>承認が完了しましたら、改めてメールでお知らせします。"
+         }</p>
          <p style="font-size:12px;color:#6b7383;margin-top:24px">
            ご登録メールアドレス：${escapeHtml(user.email)}<br>
            パスワードをお忘れの場合は <a href="${base}/forgot-password" style="color:#6b7383">こちら</a> から再設定できます。
