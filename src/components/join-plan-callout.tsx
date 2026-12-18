@@ -58,7 +58,7 @@ export default function JoinPlanCallout({
           {blockedMessage ? (
             <p className="rounded-[4px] bg-soft p-4 text-sm text-muted">{blockedMessage}</p>
           ) : (
-            <CheckoutButton isLoggedIn label={`${planName}（月額${yen(amount)}）に申し込む`} />
+            <CheckoutButton isLoggedIn label={`月額${yen(amount)}で申し込む`} />
           )}
         </div>
       </div>

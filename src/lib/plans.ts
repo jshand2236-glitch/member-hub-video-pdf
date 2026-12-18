@@ -68,8 +68,7 @@ export function formatJpDate(iso: string): string {
   return `${y}年${m}月${day}日（${wd}）`;
 }
 
-/** 案内文用：「月額¥980の期間限定プラン」（受付中）または「有料プラン」。 */
+/** 案内文用：「月額¥980のプラン」（¥980 の Price が設定されているとき）または「有料プラン」。 */
 export function planGuideLabel(): string {
-  const founderOpen = !!priceIdFor("founder") && Date.now() < founderEndsAt().getTime();
-  return founderOpen ? `月額${yen(PLANS.founder.amount)}の${PLANS.founder.name}` : "有料プラン";
+  return priceIdFor("founder") ? `月額${yen(PLANS.founder.amount)}のプラン` : "有料プラン";
 }
