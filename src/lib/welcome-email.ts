@@ -82,6 +82,7 @@ export function queueWelcomeEmail(user: { email: string; name?: string | null })
           ? [
               "承認が完了しましたら、改めてメールでお知らせします。",
               `承認後、${plan}にお申し込みいただくと、動画講義と資料PDFをご覧いただけます。`,
+              "メールが届かない場合は、迷惑メールフォルダもご確認ください。",
             ]
           : ["承認後にご利用いただけます。承認が完了しましたら、改めてメールでお知らせします。"]),
         "",
@@ -98,7 +99,7 @@ export function queueWelcomeEmail(user: { email: string; name?: string | null })
          <p>FMCは医療従事者限定のコミュニティのため、運営がご登録内容を確認したうえで承認を行っています。<br>
          ${
            paid
-             ? `承認が完了しましたら、改めてメールでお知らせします。<br>承認後、<strong>${escapeHtml(plan)}にお申し込みいただくと</strong>、動画講義と資料PDFをご覧いただけます。`
+             ? `承認が完了しましたら、改めてメールでお知らせします。<br>承認後、<strong>${escapeHtml(plan)}にお申し込みいただくと</strong>、動画講義と資料PDFをご覧いただけます。<br>メールが届かない場合は、迷惑メールフォルダもご確認ください。`
              : "<strong>承認後にご利用いただけます。</strong>承認が完了しましたら、改めてメールでお知らせします。"
          }</p>
          <p style="font-size:12px;color:#6b7383;margin-top:24px">
@@ -110,53 +111,86 @@ export function queueWelcomeEmail(user: { email: string; name?: string | null })
   });
 }
 
-/** 承認完了のお知らせ。 */
+/**
+ * 承認完了のお知らせ。有料期間中は「無料会員登録の完了」と「お支払い方法の登録」の案内。
+ * 支払い前は動画・資料を開けないので、リンクは申し込み用のボタン1つに絞る。
+ */
 export function queueApprovedEmail(user: { email: string; name?: string | null }) {
   queueMail("approved-email", () => {
     const base = getAppUrl();
-    const paid = !isFreeAccessMode();
     const greeting = user.name ? `${user.name} 様` : "会員様";
+
+    if (isFreeAccessMode()) {
+      return {
+        to: user.email,
+        subject: "【FMC】会員登録が承認されました",
+        text: [
+          greeting,
+          "",
+          "FUKUOKA MEDICAL CONNECT（FMC）の会員登録が承認されました。",
+          "ログインすると、会員限定の動画講義と資料PDFをご覧いただけます。",
+          "",
+          `■ ログイン　${base}/login`,
+          "",
+          ...FOOTER_TEXT,
+        ].join("\n"),
+        html: wrapHtml(
+          "WELCOME",
+          "会員登録が承認されました",
+          `<p>${escapeHtml(greeting)}</p>
+           <p>FUKUOKA MEDICAL CONNECT（FMC）の会員登録が承認されました。<br>
+           ログインすると、会員限定の動画講義と資料PDFをご覧いただけます。</p>
+           ${button(`${base}/videos`, "動画を見る")}`,
+        ),
+      };
+    }
+
+    const plan = planGuideLabel();
+    // 未ログインで /pricing を開くと会員登録へ案内されてしまうため、ログイン経由で料金ページへ送る
+    const payUrl = `${base}/login?callbackUrl=%2Fpricing`;
+    const trial = TRIAL_DAYS > 0 ? `はじめての方は${TRIAL_DAYS}日間無料でお試しいただけます。` : "";
+    const steps = [
+      "ボタンを押して、登録したメールアドレスとパスワードでログイン",
+      "料金ページの申し込みボタンを押す",
+      "クレジットカードを登録すると、すぐにご覧いただけます",
+    ];
     return {
       to: user.email,
-      subject: "【FMC】会員登録が承認されました",
+      subject: "【FMC】無料会員登録が完了しました（動画を見るにはお支払い方法の登録が必要です）",
       text: [
         greeting,
         "",
-        "FUKUOKA MEDICAL CONNECT（FMC）の会員登録が承認されました。",
-        ...(paid
-          ? [
-              `動画講義と資料PDFは、有料プランにお申し込みいただくとご覧いただけます。`,
-              ...(TRIAL_DAYS > 0 ? [`はじめての方は${TRIAL_DAYS}日間無料でお試しいただけます。`] : []),
-              `■ プランに申し込む　${base}/pricing`,
-            ]
-          : ["ログインすると、会員限定の動画講義と資料PDFをご覧いただけます。"]),
+        "FUKUOKA MEDICAL CONNECT（FMC）の無料会員登録が完了しました。",
         "",
-        `■ ログイン　　　　${base}/login`,
-        `■ 会員限定動画　　${base}/videos`,
-        `■ 資料PDF　　　　${base}/pdfs`,
-        `■ 講師紹介　　　　${base}/instructors`,
+        "動画講義や資料PDFをご覧いただくには、お支払い方法の登録が必要です。",
+        `下のリンクからログインして、${plan}にお申し込みください。`,
+        ...(trial ? [trial] : []),
+        "",
+        "■ お支払い方法を登録する",
+        payUrl,
+        "",
+        ...steps.map((t, i) => `${i + 1}. ${t.replace("ボタンを押して", "リンクを開いて")}`),
+        "",
+        "解約はマイページからいつでもできます。",
+        `パスワードをお忘れの場合：${base}/forgot-password`,
         "",
         ...FOOTER_TEXT,
       ].join("\n"),
       html: wrapHtml(
         "WELCOME",
-        "会員登録が承認されました",
+        "無料会員登録が完了しました",
         `<p>${escapeHtml(greeting)}</p>
-         <p>FUKUOKA MEDICAL CONNECT（FMC）の会員登録が承認されました。<br>
-         ${
-           paid
-             ? `動画講義と資料PDFは、有料プランにお申し込みいただくとご覧いただけます。${
-                 TRIAL_DAYS > 0 ? `<br><strong>はじめての方は${TRIAL_DAYS}日間無料</strong>でお試しいただけます。` : ""
-               }`
-             : "ログインすると、会員限定の動画講義と資料PDFをご覧いただけます。"
-         }</p>
-         ${paid ? button(`${base}/pricing`, "プランに申し込む") : button(`${base}/videos`, "動画を見る")}
-         <table style="font-size:14px;border-collapse:collapse">
-           <tr><td style="padding:4px 16px 4px 0;color:#6b7383">会員限定動画</td><td><a href="${base}/videos" style="color:#1c2436">${base}/videos</a></td></tr>
-           <tr><td style="padding:4px 16px 4px 0;color:#6b7383">資料PDF</td><td><a href="${base}/pdfs" style="color:#1c2436">${base}/pdfs</a></td></tr>
-           <tr><td style="padding:4px 16px 4px 0;color:#6b7383">講師紹介</td><td><a href="${base}/instructors" style="color:#1c2436">${base}/instructors</a></td></tr>
-           <tr><td style="padding:4px 16px 4px 0;color:#6b7383">ログイン</td><td><a href="${base}/login" style="color:#1c2436">${base}/login</a></td></tr>
-         </table>`,
+         <p>FUKUOKA MEDICAL CONNECT（FMC）の無料会員登録が完了しました。</p>
+         <p><strong>動画講義や資料PDFをご覧いただくには、お支払い方法の登録が必要です。</strong><br>
+         下のボタンからログインして、${escapeHtml(plan)}にお申し込みください。${trial ? `<br>${trial}` : ""}</p>
+         ${button(payUrl, "お支払い方法を登録する")}
+         <ol style="font-size:14px;padding-left:20px;margin:0 0 20px">
+           ${steps.map((t) => `<li>${t}</li>`).join("")}
+         </ol>
+         <p style="font-size:12px;color:#6b7383">
+           解約はマイページからいつでもできます。<br>
+           パスワードをお忘れの場合は <a href="${base}/forgot-password" style="color:#6b7383">こちら</a> から再設定できます。
+         </p>`,
       ),
     };
   });

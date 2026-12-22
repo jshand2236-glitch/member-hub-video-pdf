@@ -25,6 +25,9 @@ export default function MemberStatusNotice({ status }: { status: string | null }
           ? "承認が完了するとメールでお知らせし、会員限定の動画・資料PDFをご覧いただけるようになります。"
           : `承認が完了するとメールでお知らせします。その後、${planGuideLabel()}にお申し込みいただくと、会員限定の動画・資料PDFをご覧いただけます。`}
       </p>
+      <p className="mt-3 text-xs leading-relaxed text-muted">
+        メールが届かない場合は、迷惑メールフォルダもご確認ください。（差出人：FUKUOKA MEDICAL CONNECT）
+      </p>
     </div>
   );
 }

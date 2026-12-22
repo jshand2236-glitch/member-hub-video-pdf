@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { auth } from "@/auth";
 import LoginForm from "./login-form";
 
 export const metadata = {
@@ -12,6 +14,12 @@ export default async function LoginPage(props: PageProps<"/login">) {
     ? callbackUrlParam[0]
     : callbackUrlParam ?? "/dashboard";
   const justReset = searchParams?.reset === "1";
+
+  // ログイン済みの人がメールのボタンなどから来たときは、そのまま行き先へ送る（サイト内のみ）
+  if (callbackUrlParam && /^\/(?![\/\\])/.test(callbackUrl)) {
+    const session = await auth();
+    if (session?.user?.id) redirect(callbackUrl);
+  }
 
   return (
     <div className="mx-auto max-w-md px-4 py-16 sm:px-6">
