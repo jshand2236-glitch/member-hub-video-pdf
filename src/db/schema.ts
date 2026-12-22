@@ -21,6 +21,8 @@ export const users = pgTable("users", {
   offer: text("offer"),
   // 運営メンバー：有料プランに申し込まなくても、すべて（プレミアム限定も）見られる
   staff: boolean("staff").notNull().default(false),
+  // 承認後も未払いの人への再案内メールを送った日時（1人1回だけ）。null = まだ送っていない
+  paymentReminderSentAt: timestamp("payment_reminder_sent_at", { mode: "date" }),
   createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
 });
 

@@ -196,6 +196,52 @@ export function queueApprovedEmail(user: { email: string; name?: string | null }
   });
 }
 
+/** 承認から数日たっても申し込みがない人への再案内（1人1回だけ・payment-reminder.ts から送る）。 */
+export function buildPaymentReminderEmail(user: { email: string; name?: string | null }): Mail {
+  const base = getAppUrl();
+  const greeting = user.name ? `${user.name} 様` : "会員様";
+  const payUrl = `${base}/login?callbackUrl=%2Fpricing`;
+  const plan = planGuideLabel();
+  const closing = [
+    "解約はマイページからいつでもできます。",
+    "すでにお手続きがお済みの場合や、ご入会を希望されない場合は、このメールは破棄してください。今後、このご案内をお送りすることはありません。",
+  ];
+  return {
+    to: user.email,
+    subject: "【FMC】動画の視聴まで、あと1ステップです",
+    text: [
+      greeting,
+      "",
+      "先日は FUKUOKA MEDICAL CONNECT（FMC）に無料会員登録いただき、ありがとうございます。",
+      "",
+      "お支払い方法の登録がまだ完了していないため、動画講義と資料PDFをご覧いただけない状態です。",
+      `${plan}で、すべての動画講義・資料PDF・医療者交流会のアーカイブをご覧いただけます。`,
+      "",
+      "■ お支払い方法を登録する",
+      payUrl,
+      "",
+      ...closing,
+      "",
+      `パスワードをお忘れの場合：${base}/forgot-password`,
+      "",
+      ...FOOTER_TEXT,
+    ].join("\n"),
+    html: wrapHtml(
+      "ONE MORE STEP",
+      "動画の視聴まで、あと1ステップです",
+      `<p>${escapeHtml(greeting)}</p>
+       <p>先日は FUKUOKA MEDICAL CONNECT（FMC）に無料会員登録いただき、ありがとうございます。</p>
+       <p><strong>お支払い方法の登録がまだ完了していないため、動画講義と資料PDFをご覧いただけない状態です。</strong></p>
+       <p>${escapeHtml(plan)}で、すべての動画講義・資料PDF・医療者交流会のアーカイブをご覧いただけます。</p>
+       ${button(payUrl, "お支払い方法を登録する")}
+       <p style="font-size:13px">${closing.join("<br>")}</p>
+       <p style="font-size:12px;color:#6b7383">
+         パスワードをお忘れの場合は <a href="${base}/forgot-password" style="color:#6b7383">こちら</a> から再設定できます。
+       </p>`,
+    ),
+  };
+}
+
 /** 新規登録があったことを管理者（ADMIN_EMAILS）に知らせる。 */
 export function queueAdminSignupNotice(user: { email: string; name?: string | null; student?: boolean; school?: string | null }) {
   const admins = (process.env.ADMIN_EMAILS ?? "")
