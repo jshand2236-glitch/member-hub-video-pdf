@@ -156,7 +156,8 @@ export function queueApprovedEmail(user: { email: string; name?: string | null }
     ];
     return {
       to: user.email,
-      subject: "【FMC】無料会員登録が完了しました（動画を見るにはお支払い方法の登録が必要です）",
+      // 件名に支払いの言葉を入れると迷惑メールと判定されやすいので、本文だけで案内する
+      subject: "【FMC】会員登録が完了しました｜動画視聴までのご案内",
       text: [
         greeting,
         "",
