@@ -11,12 +11,15 @@ export const users = pgTable("users", {
   // Membership approval: "pending" (new sign-up, waiting for the admin),
   // "approved", "rejected" or "suspended". Only "approved" members can view
   // videos/PDFs. Defaults to "approved" so members who registered before
-  // approval was introduced keep their access; sign-ups set "pending".
+  // approval was introduced keep their access; new sign-ups are
+  // approved immediately too (since 2026-12: register -> pay -> watch).
   status: text("status").notNull().default("approved"),
   approvedAt: timestamp("approved_at", { mode: "date" }),
   // 学割: null = 一般, "requested" = 登録時に学生と申告（運営の確認待ち）,
   // "approved" = 運営が学生と確認済み（学割価格で申し込める）
   student: text("student"),
+  // 職種（登録時の自己申告。src/data/occupations.ts）。この欄ができる前の会員は null
+  occupation: text("occupation"),
   // 限定URLから登録した人の特別料金（"early" = 交流会当日入会 ¥2,980）。null = なし
   offer: text("offer"),
   // 運営メンバー：有料プランに申し込まなくても、すべて（プレミアム限定も）見られる

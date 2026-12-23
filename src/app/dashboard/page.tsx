@@ -32,11 +32,15 @@ const STATUS_LABEL_JA: Record<string, string> = {
   paused: "一時停止中",
 };
 
-export default async function DashboardPage() {
+export default async function DashboardPage(props: PageProps<"/dashboard">) {
+  const sp = await props.searchParams;
   const session = await auth();
   if (!session?.user?.id) {
     redirect("/login?callbackUrl=/dashboard");
   }
+
+  // 決済画面から戻ってきたとき
+  const justPaid = sp?.checkout === "success";
 
   const freeAccess = isFreeAccessMode();
   const tester = isCheckoutTester(session.user.email); // テスト決済用の会員は無料期間中も契約状況を出す
@@ -81,7 +85,28 @@ export default async function DashboardPage() {
         {session.user.email}
       </p>
 
-      {join && (
+      {justPaid && active && (
+        <div role="status" className="mt-8 rounded-[4px] border-2 border-accent bg-accent/5 p-5 sm:p-6">
+          <p className="font-serif text-lg font-semibold sm:text-xl">お申し込みありがとうございます</p>
+          <p className="mt-1 text-sm text-muted">会員限定の動画と資料PDFを、いますぐご覧いただけます。</p>
+          <div className="mt-4 flex flex-wrap gap-3">
+            <Link href="/videos" className="rounded-[4px] bg-accent px-5 py-2.5 text-sm font-medium text-white hover:bg-accent-hover">
+              動画を見る
+            </Link>
+            <Link href="/pdfs" className="rounded-[4px] border border-accent px-5 py-2.5 text-sm font-medium text-accent hover:bg-accent hover:text-white">
+              資料PDFを見る
+            </Link>
+          </div>
+        </div>
+      )}
+
+      {justPaid && !active && (
+        <p role="status" className="mt-8 rounded-[4px] border border-accent bg-accent/5 px-5 py-4 text-sm">
+          お支払いを確認しています。1分ほどしてから、このページを開き直してください。
+        </p>
+      )}
+
+      {join && !justPaid && (
         <div className="mt-8">
           <JoinPlanCallout {...join} />
         </div>

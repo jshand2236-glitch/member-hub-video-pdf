@@ -2,7 +2,7 @@ import CheckoutButton from "@/app/pricing/checkout-button";
 import { yen } from "@/lib/plans";
 
 /**
- * 承認済み・未契約の会員向けの「あと1ステップ」案内。
+ * 登録済み・未契約の会員向けの「あと1ステップ」案内。
  * マイページの一番上と、料金ページの一番上に出す。ボタンからそのまま Stripe の決済画面へ進める。
  */
 export default function JoinPlanCallout({
@@ -20,7 +20,6 @@ export default function JoinPlanCallout({
 }) {
   const steps = [
     { label: "会員登録", done: true },
-    { label: "運営の承認", done: true },
     { label: "プランに申し込む", done: false },
   ];
   return (
@@ -30,7 +29,7 @@ export default function JoinPlanCallout({
       )}
       <p className="font-serif text-lg font-semibold sm:text-xl">あと1ステップで、すべての動画・資料が見られます</p>
 
-      <ol className="mt-4 grid grid-cols-3 gap-2 text-center text-xs">
+      <ol className="mt-4 grid grid-cols-2 gap-2 text-center text-xs">
         {steps.map((s, i) => (
           <li
             key={s.label}

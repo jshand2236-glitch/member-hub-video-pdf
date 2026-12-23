@@ -64,7 +64,7 @@ export default async function AdminPage(props: PageProps<"/admin">) {
         name: users.name,
         email: users.email,
         status: users.status,
-        student: users.student,
+        student: users.student, occupation: users.occupation,
         staff: users.staff,
         createdAt: users.createdAt,
       })
@@ -103,19 +103,22 @@ export default async function AdminPage(props: PageProps<"/admin">) {
     <div className="mx-auto max-w-4xl px-4 py-16 sm:px-6">
       <h1 className="font-serif text-2xl font-semibold">管理画面</h1>
       <p className="mt-1 text-sm text-muted">
-        会員の承認と、動画・PDF資料の追加/削除ができます（管理者のみ）。
+        会員の管理と、動画・PDF資料の追加/削除ができます（管理者のみ）。
       </p>
 
       {/* Members */}
       <section id="members" className="mt-12 scroll-mt-24">
         <h2 className="text-lg font-semibold">
-          会員の承認
+          会員の管理
           {pendingMembers.length > 0 && (
             <span className="ml-2 rounded-full bg-accent px-2 py-0.5 align-middle text-xs font-medium text-white">
               承認待ち {pendingMembers.length}件
             </span>
           )}
         </h2>
+        <p className="mt-1 text-xs text-muted">
+          会員登録した人は、承認なしでそのままお支払いに進めます。対象外の人がいたら「利用停止」にし、お支払い済みの場合はStripeで解約と返金をしてください（利用停止だけでは毎月の請求は止まりません）。
+        </p>
         {deleted && (
           <p role="status" className="mt-3 rounded-[4px] border border-line bg-soft px-4 py-3 text-sm">会員を削除しました。</p>
         )}
@@ -149,9 +152,7 @@ export default async function AdminPage(props: PageProps<"/admin">) {
             </Link>
           ))}
         </div>
-        {pendingMembers.length === 0 ? (
-          <p className="mt-3 text-sm text-muted">承認待ちの会員はいません。</p>
-        ) : (
+        {pendingMembers.length > 0 && (
           <ul className="mt-4 divide-y divide-line rounded-[4px] border border-accent/40 bg-soft">
             {pendingMembers.map((m) => (
               <li key={m.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
@@ -162,7 +163,7 @@ export default async function AdminPage(props: PageProps<"/admin">) {
                     {m.staff && <StaffBadge />}
                   </p>
                   <p className="text-xs text-muted">
-                    {m.email} / 登録日 {m.createdAt.toLocaleDateString("ja-JP", { timeZone: "Asia/Tokyo" })}
+                    {m.email}{m.occupation ? ` / ${m.occupation}` : ""} / 登録日 {m.createdAt.toLocaleDateString("ja-JP", { timeZone: "Asia/Tokyo" })}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -201,7 +202,7 @@ export default async function AdminPage(props: PageProps<"/admin">) {
                         <SubBadge sub={subOf.get(m.id)} />
                       </p>
                       <p className="text-xs text-muted">
-                        {m.email} / 登録日 {m.createdAt.toLocaleDateString("ja-JP", { timeZone: "Asia/Tokyo" })}
+                        {m.email}{m.occupation ? ` / ${m.occupation}` : ""} / 登録日 {m.createdAt.toLocaleDateString("ja-JP", { timeZone: "Asia/Tokyo" })}
                         <SubDetail sub={subOf.get(m.id)} planNames={planNames} />
                       </p>
                     </div>

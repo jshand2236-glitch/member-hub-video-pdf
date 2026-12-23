@@ -18,7 +18,8 @@ const csp = [
   "object-src 'none'",
   "base-uri 'self'",
   "frame-ancestors 'self'",
-  "form-action 'self'",
+  // 会員登録フォームは、送信後にそのまま Stripe の決済画面へ移る
+  "form-action 'self' https://checkout.stripe.com",
 ].join("; ");
 
 const securityHeaders = [

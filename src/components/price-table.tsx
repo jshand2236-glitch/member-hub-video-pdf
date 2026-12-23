@@ -133,7 +133,7 @@ export function PricingInfo({ showJoin, showStudent = true }: { showJoin: boolea
 
       <InfoBlock title="入会について">
         <p>
-          <Jp>会員登録（無料）のあと、運営がご登録内容を確認します。承認のメールが届いたら、料金プランにお申し込みいただけます。</Jp>
+          <Jp>会員登録のあと、そのまま決済画面に進みます。お支払いが終わると、すぐにご利用いただけます。医療従事者と医療系の学生の方が対象です。</Jp>
         </p>
         {showJoin && (
           <div className="pt-3">

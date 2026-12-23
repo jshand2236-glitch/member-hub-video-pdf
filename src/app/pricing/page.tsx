@@ -78,11 +78,16 @@ export default async function PricingPage({
         )}
         {freeAccess && (
           <p className="mx-auto mt-4 max-w-xl rounded-[4px] border border-accent/40 bg-accent/5 px-4 py-3 text-sm">
-            <Jp>{`現在は会員登録（運営の承認）だけで無料でご利用いただけます。${paidStartLabel()}から、下記の料金プランに切り替わります。`}</Jp>
+            <Jp>{`現在は会員登録だけで無料でご利用いただけます。${paidStartLabel()}から、下記の料金プランに切り替わります。`}</Jp>
           </p>
         )}
       </div>
 
+      {join && sp.checkout === "cancelled" && (
+        <p role="status" className="mx-auto mt-10 max-w-2xl rounded-[4px] border border-line bg-soft px-4 py-3 text-sm">
+          お支払いは完了していません（料金もかかっていません）。会員登録は済んでいるので、下のボタンからいつでも再開できます。
+        </p>
+      )}
       {join && (
         <div className="mx-auto mt-10 max-w-2xl">
           <JoinPlanCallout {...join} needMessage={sp.need === "1"} />

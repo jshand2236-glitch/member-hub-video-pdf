@@ -26,13 +26,16 @@ export default async function RegisterPage(props: PageProps<"/register">) {
     ? `月額 ${yen(f.amount)}`
     : `月額 ${yen(pricing.standard.amount)}（学割 ${yen(pricing.student.amount)}）`;
 
-  const steps = [
-    { title: "会員登録", body: "このページから。1分ほどで終わります。" },
-    { title: "運営が確認", body: "医療従事者限定のため、運営がご登録内容を確認します。" },
-    freeAccess
-      ? { title: "利用開始", body: "承認のメールが届いたら、すべての動画と資料をご覧いただけます。" }
-      : { title: "プランに申し込み", body: "承認のメールが届いたら、料金プランを選んで利用開始です。" },
-  ];
+  const steps = freeAccess
+    ? [
+        { title: "会員登録", body: "このページから。1分ほどで終わります。" },
+        { title: "利用開始", body: "登録したら、すぐに動画と資料をご覧いただけます。" },
+      ]
+    : [
+        { title: "会員登録", body: "このページから。1分ほどで終わります。" },
+        { title: "お支払い", body: "そのまま決済画面（Stripe）に進み、クレジットカードを登録します。" },
+        { title: "利用開始", body: "お支払いが終わると、すぐに動画と資料をご覧いただけます。" },
+      ];
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 sm:py-16">
@@ -59,7 +62,7 @@ export default async function RegisterPage(props: PageProps<"/register">) {
         {/* フォーム */}
         <div className="md:col-start-2 md:row-span-2 md:row-start-1 md:pt-2">
           <div className="rounded-[4px] border border-line bg-background p-5 sm:p-7">
-            <RegisterForm studentDefault={studentDefault} />
+            <RegisterForm studentDefault={studentDefault} payLabel={freeAccess ? null : `月額${yen(f.open ? f.amount : pricing.standard.amount)}`} />
           </div>
           <p className="mt-6 text-center text-sm text-muted">
             すでに会員の方は{" "}
@@ -98,7 +101,7 @@ export default async function RegisterPage(props: PageProps<"/register">) {
               <p>
                 <span className="font-medium">{priceText}</span>
                 <span className="mt-1 block text-xs leading-relaxed text-muted">
-                  <Jp>会員登録は無料です。料金は承認後にプランをお申し込みいただいた時点から発生し、いつでも解約できます。</Jp>
+                  <Jp>料金は、登録のあとの決済画面でお支払いが完了した時点から発生します。いつでも解約できます。</Jp>
                 </span>
               </p>
             )}

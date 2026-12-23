@@ -84,7 +84,7 @@ export default async function Home() {
           </h2>
           <p className="mt-4 max-w-2xl text-sm leading-loose text-muted">
             <Jp>目的に合わせて、学び方を選べます。</Jp>
-            <Jp>どちらも会員登録だけでご利用いただけます。</Jp>
+            <Jp>どちらも会員になるとご利用いただけます。</Jp>
           </p>
 
           <div className="mt-12 grid gap-6 md:grid-cols-2">

@@ -18,11 +18,16 @@ export const metadata = {
 // 月額プラン（¥980）の受付中は、学割（¥1,980）の金額は出さない（¥980 と混乱するため）
 function steps(founderOpen: boolean, founderAmount: number) {
   return [
-    { title: "会員登録", body: "登録フォームで「医療系の学生です」にチェックを入れ、学校名と学年を入力します。" },
-    { title: "運営が確認", body: "運営がご登録内容を確認します。確認が終わるとメールでお知らせします。" },
-    founderOpen
-      ? { title: `月額${yen(founderAmount)}で申し込み`, body: "料金プランのページから、月額プランにお申し込みいただけます。" }
-      : { title: `${yen(PLANS.student.amount)}で申し込み`, body: "料金プランのページから、学割価格でお申し込みいただけます。" },
+    { title: "会員登録", body: "登録フォームの職種で「医療系の学生」を選び、学校名と学年を入力します。" },
+    ...(founderOpen
+      ? [
+          { title: `月額${yen(founderAmount)}でお支払い`, body: "そのまま決済画面に進み、クレジットカードを登録します。" },
+          { title: "利用開始", body: "お支払いが終わると、すぐに動画と資料をご覧いただけます。" },
+        ]
+      : [
+          { title: "運営が確認", body: "運営がご登録内容を確認します。確認が終わるとメールでお知らせします。" },
+          { title: `${yen(PLANS.student.amount)}で申し込み`, body: "料金プランのページから、学割価格でお申し込みいただけます。" },
+        ]),
   ];
 }
 
@@ -143,7 +148,7 @@ export default async function StudentPage(props: PageProps<"/student">) {
           {!session?.user ? (
             <div className="rounded-[4px] border border-line p-6 text-center">
               <p className="text-sm">
-                <Jp>{founderOpen ? "はじめての方は、会員登録の際に「医療系の学生です」にチェックを入れてください。" : "はじめての方は、会員登録から学割を申請できます。"}</Jp>
+                <Jp>{founderOpen ? "はじめての方は、会員登録の際に、職種で「医療系の学生」を選んでください。" : "はじめての方は、会員登録から学割を申請できます。"}</Jp>
               </p>
               <div className="mt-5 flex flex-wrap justify-center gap-3">
                 <Link href="/register?student=1" className="btn btn-primary">

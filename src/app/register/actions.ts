@@ -11,11 +11,14 @@ import { queueAdminSignupNotice, queueWelcomeEmail } from "@/lib/welcome-email";
 import { headers } from "next/headers";
 import { LIMITS, clientIp, consume } from "@/lib/rate-limit";
 import { isAdminEmail } from "@/lib/admin";
+import { isFreeAccessMode } from "@/lib/access";
+import { createCheckout } from "@/lib/checkout";
+import { STUDENT_OCCUPATION, isOccupation } from "@/data/occupations";
 
 export type RegisterState = {
   error?: string;
   // エラー時に入力内容を戻すため（パスワードは戻さない）
-  values?: { name: string; email: string; student: boolean; school: string };
+  values?: { name: string; email: string; occupation: string; school: string };
 };
 
 export async function registerAction(
@@ -27,10 +30,11 @@ export async function registerAction(
     .trim()
     .toLowerCase();
   const password = String(formData.get("password") ?? "");
-  const student = formData.get("student") ? "requested" : null;
+  const occupation = String(formData.get("occupation") ?? "");
+  const student = occupation === STUDENT_OCCUPATION ? "requested" : null;
   const school = student ? String(formData.get("school") ?? "").trim().slice(0, 100) : "";
 
-  const values = { name, email, student: !!student, school };
+  const values = { name, email, occupation, school };
   const fail = (error: string): RegisterState => ({ error, values });
 
   if (!name) {
@@ -41,6 +45,12 @@ export async function registerAction(
   }
   if (!email || !email.includes("@")) {
     return fail("有効なメールアドレスを入力してください");
+  }
+  if (!isOccupation(occupation)) {
+    return fail("職種を選んでください");
+  }
+  if (formData.get("eligible") !== "on") {
+    return fail("医療従事者または医療系の学生であることをご確認のうえ、チェックを入れてください");
   }
   if (student && !school) {
     return fail("学校名・学年を入力してください");
@@ -66,34 +76,42 @@ export async function registerAction(
   }
 
   const passwordHash = await bcrypt.hash(password, 12);
-  await db.insert(users).values({
-    name,
-    email,
-    passwordHash,
-    status: "pending",
-    student,
-  });
-  queueAdminSignupNotice({ email, name: name || null, student: !!student, school: school || null });
-  queueWelcomeEmail({ email, name: name || null });
-
-  // New sign-ups wait for admin approval first; the dashboard shows that
-  // state (and, once approved, the plan sign-up when billing is on).
-  const postRegisterPath = "/dashboard";
+  // 承認待ちはなし：登録したらすぐに申し込める（対象外の人は運営があとから利用停止にする）
+  const [user] = await db
+    .insert(users)
+    .values({
+      name,
+      email,
+      passwordHash,
+      status: "approved",
+      approvedAt: new Date(),
+      student,
+      occupation,
+    })
+    .returning({ id: users.id });
+  queueAdminSignupNotice({ email, name, occupation, school: school || null });
+  queueWelcomeEmail({ email, name });
 
   try {
-    await signIn("credentials", {
-      email,
-      password,
-      redirectTo: postRegisterPath,
-    });
+    await signIn("credentials", { email, password, redirect: false });
   } catch (error) {
     if (error instanceof AuthError) {
       return fail("登録には成功しましたが、自動ログインに失敗しました。ログインし直してください。");
     }
-    // next-auth's signIn throws a special redirect error on success; rethrow it
-    // so Next.js can actually perform the redirect.
     throw error;
   }
 
-  redirect(postRegisterPath);
+  // そのまま Stripe の決済画面へ。開けなかったときは料金ページから申し込んでもらう
+  let next = "/dashboard";
+  if (!isFreeAccessMode()) {
+    next = "/pricing";
+    try {
+      const checkout = await createCheckout(user.id);
+      if ("url" in checkout) next = checkout.url;
+      else console.error("[register] checkout not available:", checkout.error);
+    } catch (err) {
+      console.error("[register] could not create checkout", err);
+    }
+  }
+  redirect(next);
 }

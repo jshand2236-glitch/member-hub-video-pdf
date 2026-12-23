@@ -61,30 +61,37 @@ function button(href: string, label: string) {
   </p>`;
 }
 
-/** 会員登録の受付メール（運営の承認後に利用可能になる旨を案内）。 */
+/**
+ * 会員登録の完了メール。登録後はそのまま決済画面に進むので、済ませた人と途中でやめた人の両方に通じる内容にする。
+ * 件名に支払いの言葉を入れると迷惑メールと判定されやすいので、本文だけで案内する。
+ */
 export function queueWelcomeEmail(user: { email: string; name?: string | null }) {
   queueMail("welcome-email", () => {
     const base = getAppUrl();
     const greeting = user.name ? `${user.name} 様` : "会員様";
     const paid = !isFreeAccessMode();
     const plan = planGuideLabel();
+    const payUrl = `${base}/login?callbackUrl=%2Fpricing`;
     return {
       to: user.email,
-      subject: "【FMC】会員登録を受け付けました",
+      subject: "【FMC】会員登録が完了しました｜動画視聴までのご案内",
       text: [
         greeting,
         "",
         "このたびは FUKUOKA MEDICAL CONNECT（FMC）にご登録いただき、ありがとうございます。",
-        "会員登録を受け付けました。",
+        "会員登録が完了しました。",
         "",
-        "FMCは医療従事者限定のコミュニティのため、運営がご登録内容を確認したうえで承認を行っています。",
         ...(paid
           ? [
-              "承認が完了しましたら、改めてメールでお知らせします。",
-              `承認後、${plan}にお申し込みいただくと、動画講義と資料PDFをご覧いただけます。`,
-              "メールが届かない場合は、迷惑メールフォルダもご確認ください。",
+              "■ お支払いまでお済みの方",
+              "すぐに動画講義と資料PDFをご覧いただけます。",
+              `${base}/videos`,
+              "",
+              "■ お支払いがまだの方",
+              `下のリンクからログインして、${plan}にお申し込みいただくと、すぐにご覧いただけます。`,
+              payUrl,
             ]
-          : ["承認後にご利用いただけます。承認が完了しましたら、改めてメールでお知らせします。"]),
+          : ["ログインすると、動画講義と資料PDFをご覧いただけます。", `${base}/videos`]),
         "",
         `ご登録メールアドレス：${user.email}`,
         `パスワードをお忘れの場合：${base}/forgot-password`,
@@ -93,15 +100,16 @@ export function queueWelcomeEmail(user: { email: string; name?: string | null })
       ].join("\n"),
       html: wrapHtml(
         "THANK YOU",
-        "会員登録を受け付けました",
+        "会員登録が完了しました",
         `<p>${escapeHtml(greeting)}</p>
-         <p>このたびは FUKUOKA MEDICAL CONNECT（FMC）にご登録いただき、ありがとうございます。</p>
-         <p>FMCは医療従事者限定のコミュニティのため、運営がご登録内容を確認したうえで承認を行っています。<br>
+         <p>このたびは FUKUOKA MEDICAL CONNECT（FMC）にご登録いただき、ありがとうございます。会員登録が完了しました。</p>
          ${
            paid
-             ? `承認が完了しましたら、改めてメールでお知らせします。<br>承認後、<strong>${escapeHtml(plan)}にお申し込みいただくと</strong>、動画講義と資料PDFをご覧いただけます。<br>メールが届かない場合は、迷惑メールフォルダもご確認ください。`
-             : "<strong>承認後にご利用いただけます。</strong>承認が完了しましたら、改めてメールでお知らせします。"
-         }</p>
+             ? `<p><strong>お支払いまでお済みの方</strong><br>すぐに動画講義と資料PDFをご覧いただけます。<br><a href="${base}/videos" style="color:#1c2436">動画を見る</a></p>
+         <p><strong>お支払いがまだの方</strong><br>下のボタンからログインして、${escapeHtml(plan)}にお申し込みいただくと、すぐにご覧いただけます。</p>
+         ${button(payUrl, "お支払いの続きに進む")}`
+             : button(`${base}/videos`, "動画を見る")
+         }
          <p style="font-size:12px;color:#6b7383;margin-top:24px">
            ご登録メールアドレス：${escapeHtml(user.email)}<br>
            パスワードをお忘れの場合は <a href="${base}/forgot-password" style="color:#6b7383">こちら</a> から再設定できます。
@@ -244,7 +252,7 @@ export function buildPaymentReminderEmail(user: { email: string; name?: string |
 }
 
 /** 新規登録があったことを管理者（ADMIN_EMAILS）に知らせる。 */
-export function queueAdminSignupNotice(user: { email: string; name?: string | null; student?: boolean; school?: string | null }) {
+export function queueAdminSignupNotice(user: { email: string; name?: string | null; occupation: string; school?: string | null }) {
   const admins = (process.env.ADMIN_EMAILS ?? "")
     .split(",")
     .map((e) => e.trim())
@@ -256,23 +264,23 @@ export function queueAdminSignupNotice(user: { email: string; name?: string | nu
     const who = user.name ? `${user.name}（${user.email}）` : user.email;
     return {
       to: admins.join(","),
-      subject: "【FMC管理】新規会員登録の承認依頼",
+      subject: "【FMC管理】新しい会員登録がありました",
       text: [
-        "新しい会員登録がありました。管理画面から承認してください。",
+        "新しい会員登録がありました。承認の操作は不要です。対象外の方の場合だけ、管理画面で利用停止にしてください。",
         "",
         `登録者：${who}`,
-        ...(user.student ? ["学割希望：あり（学生かどうかを確認のうえ、管理画面で学割を承認してください）"] : []),
-        ...(user.student && user.school ? [`学校名・学年：${user.school}`] : []),
+        `職種：${user.occupation}`,
+        ...(user.school ? [`学校名・学年：${user.school}`] : []),
         "",
         `管理画面：${base}/admin#members`,
       ].join("\n"),
       html: wrapHtml(
         "ADMIN",
-        "新規会員登録の承認依頼",
-        `<p>新しい会員登録がありました。管理画面から承認してください。</p>
+        "新しい会員登録がありました",
+        `<p>承認の操作は不要です。対象外の方の場合だけ、管理画面で利用停止にしてください。</p>
          <p>登録者：${escapeHtml(who)}</p>
-         ${user.student ? "<p><strong>学割希望：あり</strong>（学生かどうかを確認のうえ、管理画面で学割を承認してください）</p>" : ""}
-         ${user.student && user.school ? `<p>学校名・学年：${escapeHtml(user.school)}</p>` : ""}
+         <p>職種：${escapeHtml(user.occupation)}</p>
+         ${user.school ? `<p>学校名・学年：${escapeHtml(user.school)}</p>` : ""}
          ${button(`${base}/admin#members`, "管理画面で確認する")}`,
       ),
     };
